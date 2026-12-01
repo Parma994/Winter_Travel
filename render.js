@@ -23,7 +23,8 @@ const TIMELINE_TONES = {
 const PLACE_THEMES = {
     blue:  'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300',
     amber: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
-    red:   'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300'
+    red:   'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
+    emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300'
 };
 
 // 2. 타임라인 항목 1개
@@ -122,20 +123,23 @@ function renderAccordion({ badge, badgeClass, title, bodyClass, body }) {
 // 5. Day 탭 (사진 배너 바로 아래, Day 1 | Day 2 | Day 3 을 좌우로 넘겨 보기), theme은 PLACE_THEMES의 키
 // 탭에는 Day 번호 + day.title의 ' : ' 앞(날짜)만, 제목 전체는 본문 맨 위 / 전환은 app.js 12-1
 // 숙소 카드는 보통 그날 일정 맨 아래, day.stayAfter: '03:00'처럼 시각을 적으면 그 일정 바로 밑에
-// day.flight: 그날 탭 맨 아래에 항공편 바우처 (출발 전 탭과 같은 renderFlightLeg 모양, 펼친 상태로)
+// day.flight: 항공편 바우처 (출발 전 탭과 같은 renderFlightLeg 모양, 펼친 상태로)
+//   일정 중에 첫 구간 출발 시각과 같은 시각의 일정이 있으면 그 바로 밑(출발과 도착 사이), 없으면 그날 맨 아래
 const DAY_TAB_ACTIVE = {
     blue: 'aria-selected:border-blue-500 aria-selected:text-blue-700 dark:aria-selected:text-blue-400',
     amber: 'aria-selected:border-amber-500 aria-selected:text-amber-700 dark:aria-selected:text-amber-400',
-    red: 'aria-selected:border-red-500 aria-selected:text-red-700 dark:aria-selected:text-red-400'
+    red: 'aria-selected:border-red-500 aria-selected:text-red-700 dark:aria-selected:text-red-400',
+    emerald: 'aria-selected:border-emerald-500 aria-selected:text-emerald-700 dark:aria-selected:text-emerald-400'
 };
-function renderDayFlight(flight) {
+function renderDayFlight(flight, inline = false) {
     const tone = FLIGHT_TONES[flight.tone] || FLIGHT_TONES.blue;
     return `
-        <div class="mt-6">
+        <div class="${inline ? 'mt-3' : 'mt-6'}">
             <p class="flex items-center gap-2 mb-2 text-sm font-bold text-gray-700 dark:text-gray-200">✈️ 항공편 바우처 <span class="${tone.badge} text-xs font-bold px-2 py-0.5 rounded-md">${flight.badge}</span></p>
             ${flight.legs.map((leg, i) => renderFlightLeg(leg, i === flight.legs.length - 1)).join('')}
         </div>`;
 }
+const flightDeparture = (day) => day.flight.legs[0].from.time; // 바우처를 끼울 일정의 시각
 function renderDayTabs(days, theme = 'blue') {
     const tabs = days.map((day, i) => {
         const date = day.title.includes(' : ') ? day.title.split(' : ')[0] : '';
@@ -149,10 +153,12 @@ function renderDayTabs(days, theme = 'blue') {
         <div role="tabpanel" data-day-panel="${i}" class="px-3 pb-4 pt-3 sm:px-4"${i === 0 ? '' : ' hidden'}>
             <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-1"><span class="${PLACE_THEMES[theme]} text-xs font-bold px-2 py-0.5 rounded-md mr-1.5 align-middle">Day ${day.day}</span>${day.title}</h4>
             <div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-4 mb-2 space-y-6">
-                ${day.items.map(item => renderTimelineItem(item, day.stay && item.time === day.stayAfter ? renderStayCard(day.stay, theme, true) : '')).join('')}
+                ${day.items.map(item => renderTimelineItem(item,
+                    (day.stay && item.time === day.stayAfter ? renderStayCard(day.stay, theme, true) : '')
+                    + (day.flight && item.time === flightDeparture(day) ? renderDayFlight(day.flight, true) : ''))).join('')}
             </div>
             ${day.stay && !day.items.some(item => item.time === day.stayAfter) ? renderStayCard(day.stay, theme) : ''}
-            ${day.flight ? renderDayFlight(day.flight) : ''}
+            ${day.flight && !day.items.some(item => item.time === flightDeparture(day)) ? renderDayFlight(day.flight) : ''}
         </div>`).join('');
     return `
         <div data-day-tabs class="bg-white dark:bg-nordic-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
@@ -926,6 +932,7 @@ renderInto('helsinki-days', renderDayTabs(HELSINKI_DAYS, 'blue'));
 renderInto('helsinki-week', HELSINKI_WEEK_LABEL);
 renderInto('stockholm-days', renderDayTabs(STOCKHOLM_DAYS, 'amber'));
 renderInto('england-days', renderDayTabs(ENGLAND_DAYS, 'red'));
+renderInto('lapland-days', renderDayTabs(LAPLAND_DAYS, 'emerald'));
 const stockholmWeek = findTripWeek('stockholm');
 renderInto('stockholm-week', stockholmWeek ? stockholmWeek.label : '주차 미정');
 renderInto('packing-list', PACKING_BAGS.map(renderPackingBag).join(''));
@@ -954,4 +961,4 @@ renderInto('tampere-life-count', lifeDay < 1 ? `D-${1 - lifeDay}` : `${lifeProgr
 const lifeBar = document.getElementById('tampere-life-bar');
 if (lifeBar) lifeBar.style.width = `${lifeProgress / lifeTotal * 100}%`;
 const laplandWeek = findTripWeek('rovaniemi');
-renderInto('lapland-week', laplandWeek ? `${laplandWeek.label} 주말` : '주차 미정');
+renderInto('lapland-week', laplandWeek ? laplandWeek.label : '주차 미정');
