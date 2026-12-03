@@ -140,18 +140,27 @@ function renderDayFlight(flight, inline = false) {
         </div>`;
 }
 const flightDeparture = (day) => day.flight.legs[0].from.time; // 바우처를 끼울 일정의 시각
+// 기념일 (data/finland.js의 SPECIAL_DAYS): 여행 Day는 제목의 'N월 N일'로 날짜를 찾음 (여행은 모두 2027년)
+const TRIP_YEAR = 2027;
+function specialOfTitle(title) {
+    const m = title.match(/(\d+)월 (\d+)일/);
+    return m ? SPECIAL_DAYS[`${TRIP_YEAR}-${pad2(Number(m[1]))}-${pad2(Number(m[2]))}`] : null;
+}
+// 은근한 연분홍 배지 (예: 🎂 생일)
+const renderSpecialBadge = (special) => special ? ` <span class="inline-block align-middle ml-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300">${special.icon} ${special.label}</span>` : '';
 function renderDayTabs(days, theme = 'blue') {
     const tabs = days.map((day, i) => {
         const date = day.title.includes(' : ') ? day.title.split(' : ')[0] : '';
+        const special = specialOfTitle(day.title);
         return `
             <button type="button" role="tab" data-day-tab="${i}" aria-selected="${i === 0}" class="min-w-0 px-1 py-2.5 border-b-2 border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors ${DAY_TAB_ACTIVE[theme]}">
                 <span class="block text-sm font-black">Day ${day.day}</span>
-                ${date ? `<span class="block text-[11px] font-medium opacity-80">${date}</span>` : ''}
+                ${date ? `<span class="block text-[11px] font-medium opacity-80">${date}${special ? ` ${special.icon}` : ''}</span>` : ''}
             </button>`;
     }).join('');
     const panels = days.map((day, i) => `
         <div role="tabpanel" data-day-panel="${i}" class="px-3 pb-4 pt-3 sm:px-4"${i === 0 ? '' : ' hidden'}>
-            <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-1"><span class="${PLACE_THEMES[theme]} text-xs font-bold px-2 py-0.5 rounded-md mr-1.5 align-middle">Day ${day.day}</span>${day.title}</h4>
+            <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-1"><span class="${PLACE_THEMES[theme]} text-xs font-bold px-2 py-0.5 rounded-md mr-1.5 align-middle">Day ${day.day}</span>${day.title}${renderSpecialBadge(specialOfTitle(day.title))}</h4>
             <div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-4 mb-2 space-y-6">
                 ${day.items.map(item => renderTimelineItem(item,
                     (day.stay && item.time === day.stayAfter ? renderStayCard(day.stay, theme, true) : '')
@@ -472,7 +481,7 @@ function renderFinlandDay(date, todayKey) {
             <summary class="flex justify-between items-center px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-gray-50 dark:hover:bg-nordic-800 transition-colors">
                 <div class="flex items-center gap-3">
                     <span class="${badgeClass} w-16 text-center text-xs font-bold py-1 rounded-md">${formatShortDate(date)}</span>
-                    <h4 class="text-sm font-bold text-gray-800 dark:text-gray-200">${title}${todayBadge}</h4>
+                    <h4 class="text-sm font-bold text-gray-800 dark:text-gray-200">${title}${todayBadge}${renderSpecialBadge(SPECIAL_DAYS[key])}</h4>
                 </div>
                 <span class="text-gray-400 text-xs transition-transform duration-300 group-open:rotate-180">▼</span>
             </summary>
