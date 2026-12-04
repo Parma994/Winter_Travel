@@ -36,7 +36,7 @@ const STOCKHOLM_DAYS = [
             { time: '07:00', tone: 'gray', title: '슬루센 카페(Fabrique) 도착 및 잠시 휴식', desc: '슬루센은 스톡홀름 시내 중심부. 구시가지와 유르고르덴 섬으로 이동 가능. 카페에서 조식 해결.' },
             { time: '07:45', tone: 'green', title: '감라스탄(구시가지) 투어', desc: '좁은 골목과 색색의 건물이 모인 구시가지. 아침이라 사람이 적음.',
                 places: [
-                    { name: 'T-Centralen', desc: '스톡홀름 지하철 중심역. 파란 선(블루 라인) 승강장의 암반 천장에 그린 파란 덩굴 그림이 유명하다.', map: 'T-Centralen Stockholm', coords: [59.3311, 18.0599] },
+                    { name: 'T-Centralen', desc: '스톡홀름 지하철 중심역. 파란 선(블루 라인) 승강장의 암반 천장에 그린 파란 덩굴 그림이 유명하다. 🧳 연결된 중앙역(Stockholm Central) 보관함에 백팩을 맡기고 가볍게 다니기 (대성당은 배낭 반입 불가, 왕궁·노벨 박물관도 큰 가방은 사물함).', map: 'T-Centralen Stockholm', coords: [59.3311, 18.0599] },
                     { name: '쿵스트래드고르덴 (Kungsträdgården)', desc: '스톡홀름 중심부의 공원. 겨울에는 무료 야외 스케이트장이 열린다. 공원 아래 쿵스트래드고르덴역도 예술 역으로 유명하다.', map: 'Kungsträdgården Stockholm', coords: [59.3307, 18.0730] },
                     { name: '구스타프 3세 동상 (Gustav III)', desc: '감라스탄 동쪽 물가, 왕궁 앞에 있는 동상. 동쪽으로 바다가 트여 있어 일출(8시 45분쯤)을 보기 좋다.', map: 'Gustav III Stockholm', coords: [59.3268, 18.0750] },
                     { name: '스톡홀름 대성당 (Storkyrkan)', desc: '9시 30분 개장. 스웨덴 교회(루터교)의 대성당으로 구시가지 중심부에 있다. 입장료 120SEK(오디오 가이드 포함). ⚠️ 큰 가방·캐리어·배낭은 들고 들어갈 수 없다.', map: 'Storkyrkan Stockholm', coords: [59.3255, 18.0719] },
@@ -60,7 +60,7 @@ const STOCKHOLM_DAYS = [
                     { name: '카타리나 엘리베이터 (Katarina Elevator)', desc: '스톡홀름의 유명한 엘리베이터. 시내 야경을 무료로 감상할 수 있다.', map: 'Katarina Elevator Stockholm', coords: [59.3199, 18.0731] }
                 ]
             },
-            { time: '18:30', tone: 'gray', title: '페리 터미널 이동', desc: '출항 1시간 전까지 도착' },
+            { time: '18:30', tone: 'gray', title: '짐 찾고 페리 터미널 이동', desc: '중앙역 보관함에서 백팩을 찾아 터미널로. 출항 1시간 전까지 도착' },
             { time: '20:00', tone: 'blue', title: '투르쿠행 야간 페리 출발 ⛴️', desc: '선실에서 1박' }
         ],
         stay: {

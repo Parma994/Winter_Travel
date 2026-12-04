@@ -90,7 +90,7 @@ const LAPLAND_DAYS = [
                     { name: '샬로텐룬드 공원 (Charlottenlund Park)', desc: '트롬쇠 시내에서 북쪽으로 약 3km 떨어진 공원. 노르딕 스키 체험 장소.', map: 'Charlottenlund Park', coords: [69.6640, 18.9469] }
                 ]
              },
-            { time: '17:00', tone: 'gray', title: '숙소 체크인', desc: '에어비앤비 체크인 시각 확인' },
+            { time: '17:00', tone: 'gray', title: '숙소 체크인', desc: '체크인은 16시 이후 (짐은 아침에 맡겨 둠)' },
             { time: '이후', tone: 'green', title: '오로라 투어 🌌', desc: '예보 확인 후 탐방',
                 places: [
                     { name: '숙소 근처', desc: '숙소 설명에 운이 좋으면 파티오에서 오로라를 볼 수 있다고 하니 우선 숙소에서 확인.', map: 'Skippergata 19B, 9008 Tromsø', coords: [69.6536, 18.9631] },

@@ -302,52 +302,23 @@
                     <h2 class="text-2xl font-bold drop-shadow-lg">🏙️ 헬싱키 2박 3일</h2>
                 </div>
             </div>
-            <!-- 여행 개요 (탭 위, 여행 전체를 한눈에) -->
-            <div class="bg-blue-50 dark:bg-blue-900/20 p-5 rounded-xl mb-6 border border-blue-100 dark:border-blue-800">
-                <div class="flex justify-between items-center gap-2 mb-2">
-                    <h3 class="font-bold text-blue-800 dark:text-blue-300">📍 여행 개요</h3>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 whitespace-nowrap">1.1 ~ 1.3 · 2박 3일</span>
+            <!-- 여행 개요 (짧게: 소개 한 줄 · 경로 · 요약 4칸 · 팁 2개) -->
+            <div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl mb-5 border border-blue-100 dark:border-blue-800">
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                    <h3 class="text-base font-bold text-blue-800 dark:text-blue-300">📍 여행 개요</h3>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300 whitespace-nowrap">1.1 ~ 1.3 · 2박 3일</span>
                 </div>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">새해 첫날 헬싱키 공항에 도착해 이틀 동안 시내 동쪽(구도심·항구)과 서쪽(교회·미술관), 수오멘리나 요새섬을 둘러봅니다. 1월 3일 오후 기차로 탐페레에 입성하는 일정이에요.</p>
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold mb-4">
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🛬 헬싱키 공항</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🏨 헤르토니에미</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🏛️ 시내 동부</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🏰 수오멘리나</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">⛪ 시내 서부</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🚄 탐페레</span>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">새해 첫날 도착해 시내 동·서쪽과 수오멘리나를 보고, 3일 오후 기차로 탐페레에 가요.</p>
+                <div class="flex flex-wrap items-center gap-1 text-xs font-bold mb-3"><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🛬 공항</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🏛️ 시내 동부</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🏰 수오멘리나</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">⛪ 시내 서부</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800">🚄 탐페레</span></div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-gray-600 dark:text-gray-300 mb-3">
+                    <p class="leading-snug"><span class="mr-1">🏨</span><span class="font-bold text-gray-800 dark:text-gray-100">놀리 헤르토니에미 2박</span></p>
+                    <p class="leading-snug"><span class="mr-1">🚆</span><span class="font-bold text-gray-800 dark:text-gray-100">HSL AB존 데이패스</span></p>
+                    <p class="leading-snug"><span class="mr-1">☀️</span><span class="font-bold text-gray-800 dark:text-gray-100">낮 약 6시간 (9:20~15:20)</span></p>
+                    <p class="leading-snug"><span class="mr-1">🌡️</span><span class="font-bold text-gray-800 dark:text-gray-100">보통 -3 ~ -8℃</span></p>
                 </div>
-                <div class="grid grid-cols-2 gap-2 mb-4">
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🏨 숙소</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">놀리 헤르토니에미</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">2박 · 시내에서 메트로로 약 10분</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🚆 이동</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">공항 열차 · 메트로 · 페리</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">HSL 앱 AB존 데이패스가 편해요</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">☀️ 낮 길이</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">약 6시간</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">해 뜸 9:20쯤 · 해 짐 15:20쯤</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🌡️ 1월 날씨</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">보통 -3 ~ -8℃</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">바닷바람이 불면 체감은 더 추워요</p>
-                    </div>
-                </div>
-                <ul class="text-xs text-gray-600 dark:text-gray-400 space-y-1.5">
-                    <li class="flex gap-2"><span>🎉</span><span>1월 1일은 공휴일이라 상점·식당이 많이 쉬어요. 첫날 장보기는 문 연 마트를 미리 확인하기</span></li>
-                    <li class="flex gap-2"><span>⛴️</span><span>수오멘리나 페리는 HSL 교통권으로 탈 수 있어요. 겨울엔 배편이 줄어드니 돌아오는 시간 확인</span></li>
-                    <li class="flex gap-2"><span>🌆</span><span>오후 3~4시 블루 아워가 사진 찍기 가장 좋은 시간</span></li>
+                <ul class="text-[13px] text-gray-600 dark:text-gray-400 space-y-1">
+                    <li class="flex gap-1.5"><span>🎉</span><span>1일은 공휴일이라 상점·식당이 많이 쉬어요</span></li>
+                    <li class="flex gap-1.5"><span>⛴️</span><span>수오멘리나 페리는 HSL 교통권으로. 겨울엔 배편이 적어요</span></li>
                 </ul>
             </div>
 
@@ -464,54 +435,23 @@
                     <h2 class="text-2xl font-bold drop-shadow-lg">🇸🇪 스톡홀름 &amp; 투르쿠</h2>
                 </div>
             </div>
-            <!-- 여행 개요 (탭 위, 여행 전체를 한눈에) -->
-            <div class="bg-amber-50 dark:bg-amber-900/20 p-5 rounded-xl mb-6 border border-amber-100 dark:border-amber-800">
-                <div class="flex justify-between items-center gap-2 mb-2">
-                    <h3 class="font-bold text-amber-800 dark:text-amber-300">📍 여행 개요</h3>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 whitespace-nowrap">1.6 ~ 1.8 · 선내 2박</span>
+            <!-- 여행 개요 (짧게: 소개 한 줄 · 경로 · 요약 4칸 · 팁 2개) -->
+            <div class="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-xl mb-5 border border-amber-100 dark:border-amber-800">
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                    <h3 class="text-base font-bold text-amber-800 dark:text-amber-300">📍 여행 개요</h3>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 whitespace-nowrap">1.6 ~ 1.8 · 선내 2박</span>
                 </div>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">탐페레에서 기차로 투르쿠에 가서 야간 페리로 바다를 건너요. 스톡홀름에서 하루를 보내고 다시 야간 페리로 돌아와, 투르쿠까지 당일치기로 둘러본 뒤 탐페레로 복귀해요. 숙박은 모두 배 안이에요.</p>
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold mb-4">
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🚄 탐페레</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">⚓ 투르쿠 항구</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">⛴️ 야간 페리</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🇸🇪 스톡홀름</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">⛴️ 야간 페리</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🏰 투르쿠</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🚄 탐페레</span>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">야간 페리로 스톡홀름을 하루 보고, 돌아오는 길에 투르쿠까지 둘러봐요. 숙박은 모두 배 안이에요.</p>
+                <div class="flex flex-wrap items-center gap-1 text-xs font-bold mb-3"><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🚄 탐페레</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">⛴️ 페리</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🇸🇪 스톡홀름</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">⛴️ 페리</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🏰 투르쿠</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">🚄 탐페레</span></div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-gray-600 dark:text-gray-300 mb-3">
+                    <p class="leading-snug"><span class="mr-1">🛏️</span><span class="font-bold text-gray-800 dark:text-gray-100">페리 선실 2박</span></p>
+                    <p class="leading-snug"><span class="mr-1">🚆</span><span class="font-bold text-gray-800 dark:text-gray-100">기차 2번 · 페리 2번</span></p>
+                    <p class="leading-snug"><span class="mr-1">💳</span><span class="font-bold text-gray-800 dark:text-gray-100">크로나(SEK), 카드 위주</span></p>
+                    <p class="leading-snug"><span class="mr-1">⏰</span><span class="font-bold text-gray-800 dark:text-gray-100">핀란드보다 1시간 느림</span></p>
                 </div>
-                <div class="grid grid-cols-2 gap-2 mb-4">
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🛏️ 숙소</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">페리 선실 2박</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">투르쿠 ↔ 스톡홀름 왕복</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🚆 이동</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">기차 2번 · 페리 2번</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">탐페레 ↔ 투르쿠 약 1시간 50분</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">💳 돈</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">스웨덴은 크로나(SEK)</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">거의 카드만 받아서 현금은 거의 필요 없어요</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">⏰ 시차</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">스웨덴은 핀란드보다 1시간 느려요</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">페리·기차 시간이 어느 나라 시각인지 확인</p>
-                    </div>
-                </div>
-                <ul class="text-xs text-gray-600 dark:text-gray-400 space-y-1.5">
-                    <li class="flex gap-2"><span>🎉</span><span>1월 6일은 핀란드 공휴일(주현절)이라 기차 시간표가 평소와 다를 수 있어요</span></li>
-                    <li class="flex gap-2"><span>🧳</span><span>스톡홀름에선 짐을 중앙역 보관함에 맡기고 가볍게 다니기</span></li>
-                    <li class="flex gap-2"><span>🍽️</span><span>페리 뷔페는 미리 예약하면 더 싸요. 선내 면세점도 구경거리</span></li>
+                <ul class="text-[13px] text-gray-600 dark:text-gray-400 space-y-1">
+                    <li class="flex gap-1.5"><span>🧳</span><span>스톡홀름에선 중앙역 보관함에 짐 맡기기</span></li>
+                    <li class="flex gap-1.5"><span>🍽️</span><span>페리 뷔페는 미리 예약하면 더 싸요</span></li>
                 </ul>
             </div>
 
@@ -530,56 +470,23 @@
                     <h2 class="text-2xl font-bold drop-shadow-lg">🇬🇧 런던 토트넘 원정</h2>
                 </div>
             </div>
-            <!-- 여행 개요 (탭 위, 여행 전체를 한눈에) -->
-            <div class="bg-red-50 dark:bg-red-900/20 p-5 rounded-xl mb-6 border border-red-100 dark:border-red-800">
-                <div class="flex justify-between items-center gap-2 mb-2">
-                    <h3 class="font-bold text-red-800 dark:text-red-300">📍 여행 개요</h3>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300 whitespace-nowrap">1.15 ~ 1.18 · 3박 4일</span>
+            <!-- 여행 개요 (짧게: 소개 한 줄 · 경로 · 요약 4칸 · 팁 2개) -->
+            <div class="bg-red-50 dark:bg-red-900/20 p-4 rounded-xl mb-5 border border-red-100 dark:border-red-800">
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                    <h3 class="text-base font-bold text-red-800 dark:text-red-300">📍 여행 개요</h3>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300 whitespace-nowrap">1.15 ~ 1.18 · 3박 4일</span>
                 </div>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">금요일 밤 헬싱키에서 라이언에어로 런던 스탠스테드에 새벽 도착해 웸블리 숙소로 가요. 토요일은 런던 시내를 둘러보고, 일요일 오후 4시 30분 토트넘 홋스퍼 홈경기를 직관한 뒤 월요일 오후 비행기로 헬싱키를 거쳐 탐페레로 돌아와요.</p>
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold mb-4">
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🚄 탐페레</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">✈️ 헬싱키 공항</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🛬 스탠스테드</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🏨 웸블리</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🏙️ 런던 시내</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">⚽ 토트넘</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">✈️ 헬싱키</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🚄 탐페레</span>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">금요일 밤 출발해 토요일은 시내, 일요일 16:30 토트넘 경기를 보고 월요일에 돌아와요.</p>
+                <div class="flex flex-wrap items-center gap-1 text-xs font-bold mb-3"><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">✈️ 헬싱키</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🛬 스탠스테드</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🏙️ 런던 시내</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">⚽ 토트넘</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">✈️ 헬싱키</span></div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-gray-600 dark:text-gray-300 mb-3">
+                    <p class="leading-snug"><span class="mr-1">✈️</span><span class="font-bold text-gray-800 dark:text-gray-100">라이언에어 왕복</span></p>
+                    <p class="leading-snug"><span class="mr-1">🏨</span><span class="font-bold text-gray-800 dark:text-gray-100">프리미어 인 웸블리 3박</span></p>
+                    <p class="leading-snug"><span class="mr-1">💷</span><span class="font-bold text-gray-800 dark:text-gray-100">파운드, 지하철도 카드로</span></p>
+                    <p class="leading-snug"><span class="mr-1">⏰</span><span class="font-bold text-gray-800 dark:text-gray-100">핀란드보다 2시간 느림</span></p>
                 </div>
-                <div class="grid grid-cols-2 gap-2 mb-4">
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">✈️ 항공</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">라이언에어 왕복</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">FR2345 1.15 23:40 / FR2344 1.18 15:00</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🏨 숙소</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">프리미어 인 웸블리 스타디움 3박</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">웸블리 파크역 근처 · 1.16 새벽 3시쯤 도착</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">💷 돈</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">영국은 파운드(GBP)</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">지하철·버스도 컨택리스 카드로 바로 탑승</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">⏰ 시차</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">영국은 핀란드보다 2시간 느려요</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">항공권 시각은 출발·도착지 현지 시각</p>
-                    </div>
-                </div>
-                <ul class="text-xs text-gray-600 dark:text-gray-400 space-y-1.5">
-                    <li class="flex gap-2"><span>🛂</span><span><b>ETA(전자여행허가) 필수:</b> 한국 여권은 영국 입국 전 GOV.UK 또는 공식 앱에서 신청 (2026년 4월부터 £20). 없으면 탑승 거절될 수 있어요</span></li>
-                    <li class="flex gap-2"><span>🎒</span><span>라이언에어 무료 가방은 좌석 밑에 들어가는 40×30×20cm 하나. 온라인 체크인 필수, 탑승권은 앱으로</span></li>
-                    <li class="flex gap-2"><span>🌙</span><span>스탠스테드 도착이 새벽 0시 50분이라 A6 공항버스로 핀칠리 로드까지 간 뒤 주빌리선 나이트 튜브로 웸블리 파크까지 (금요일 밤이라 운행)</span></li>
+                <ul class="text-[13px] text-gray-600 dark:text-gray-400 space-y-1">
+                    <li class="flex gap-1.5"><span>🛂</span><span><b>ETA 필수</b>: 입국 전 GOV.UK·공식 앱에서 신청 (£20)</span></li>
+                    <li class="flex gap-1.5"><span>🎒</span><span>라이언에어 무료 가방은 40×30×20cm 하나, 온라인 체크인 필수</span></li>
                 </ul>
             </div>
 
@@ -599,52 +506,23 @@
                     <h2 class="text-2xl font-bold drop-shadow-lg">🌌 북극권 여행</h2>
                 </div>
             </div>
-            <!-- 여행 개요 (탭 위, 여행 전체를 한눈에) -->
-            <div class="bg-emerald-50 dark:bg-emerald-900/20 p-5 rounded-xl mb-6 border border-emerald-100 dark:border-emerald-800">
-                <div class="flex justify-between items-center gap-2 mb-2">
-                    <h3 class="font-bold text-emerald-800 dark:text-emerald-300">📍 여행 개요</h3>
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 whitespace-nowrap">1.25 ~ 1.27 · 2박 3일</span>
+            <!-- 여행 개요 (짧게: 소개 한 줄 · 경로 · 요약 4칸 · 팁 2개) -->
+            <div class="bg-emerald-50 dark:bg-emerald-900/20 p-4 rounded-xl mb-5 border border-emerald-100 dark:border-emerald-800">
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                    <h3 class="text-base font-bold text-emerald-800 dark:text-emerald-300">📍 여행 개요</h3>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 whitespace-nowrap">1.25 ~ 1.27 · 2박 3일</span>
                 </div>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">일요일 밤 탐페레에서 야간 기차를 타고 아침에 로바니에미에 도착해 산타클로스 마을을 둘러봐요. 다음 날 아침 비행기로 노르웨이 트롬쇠로 넘어가 오로라를 보고, 수요일 오후 비행기로 헬싱키를 거쳐 탐페레로 돌아와요.</p>
-                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold mb-4">
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🚄 탐페레</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🎅 로바니에미</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">✈️ 트롬쇠</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🌌 오로라</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">✈️ 헬싱키</span>
-                    <span class="text-gray-400">→</span>
-                    <span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🚄 탐페레</span>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">야간 기차로 로바니에미 산타 마을에 갔다가, 트롬쇠로 날아가 오로라를 보고 돌아와요.</p>
+                <div class="flex flex-wrap items-center gap-1 text-xs font-bold mb-3"><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🚄 탐페레</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🎅 로바니에미</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">✈️ 트롬쇠</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">✈️ 헬싱키</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">🚄 탐페레</span></div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-gray-600 dark:text-gray-300 mb-3">
+                    <p class="leading-snug"><span class="mr-1">🚆</span><span class="font-bold text-gray-800 dark:text-gray-100">야간 기차 + 비행기 2번</span></p>
+                    <p class="leading-snug"><span class="mr-1">🏠</span><span class="font-bold text-gray-800 dark:text-gray-100">에어비앤비 2박</span></p>
+                    <p class="leading-snug"><span class="mr-1">💳</span><span class="font-bold text-gray-800 dark:text-gray-100">노르웨이 크로네(NOK)</span></p>
+                    <p class="leading-snug"><span class="mr-1">⏰</span><span class="font-bold text-gray-800 dark:text-gray-100">노르웨이는 1시간 느림</span></p>
                 </div>
-                <div class="grid grid-cols-2 gap-2 mb-4">
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🚆 이동</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">야간 기차 + 비행기 2번</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">탐페레 → 로바니에미 → 트롬쇠 → 헬싱키</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">🏠 숙소</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">에어비앤비 2박</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">로바니에미 1박 · 트롬쇠 1박</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">💳 돈</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">노르웨이는 크로네(NOK)</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">거의 카드로 돼요. 핀란드 유심 로밍도 그대로</p>
-                    </div>
-                    <div class="bg-white/70 dark:bg-nordic-900/60 rounded-lg p-3">
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">⏰ 시차</p>
-                        <p class="text-sm font-bold text-gray-800 dark:text-gray-100">노르웨이는 핀란드보다 1시간 느려요</p>
-                        <p class="text-[11px] text-gray-500 dark:text-gray-400">항공권 시각은 출발·도착지 현지 시각</p>
-                    </div>
-                </div>
-                <ul class="text-xs text-gray-600 dark:text-gray-400 space-y-1.5">
-                    <li class="flex gap-2"><span>🥶</span><span>1월 북극권은 영하 20℃ 아래로 내려가기도 해요. 내복·방한화·장갑·핫팩 필수</span></li>
-                    <li class="flex gap-2"><span>🌌</span><span>오로라는 맑은 밤에 시내 불빛을 벗어나야 잘 보여요. 당일 날씨와 오로라 예보를 확인</span></li>
-                    <li class="flex gap-2"><span>☀️</span><span>낮이 아주 짧아요. 트롬쇠는 1월 중순에 극야가 끝나 해가 몇 시간만 떠요</span></li>
+                <ul class="text-[13px] text-gray-600 dark:text-gray-400 space-y-1">
+                    <li class="flex gap-1.5"><span>🥶</span><span>영하 20℃ 아래도 가능해요. 내복·방한화·핫팩 필수</span></li>
+                    <li class="flex gap-1.5"><span>🌌</span><span>오로라는 맑은 밤, 불빛 없는 곳에서. 당일 예보 확인</span></li>
                 </ul>
             </div>
 
@@ -652,29 +530,43 @@
             <div id="lapland-days" class="mb-10"></div>
         </section>
 
-        <!-- 6. 귀국 전 탭 -->
+        <!-- 6. 귀국 전 코펜하겐 탭 (당일 레이오버: Day 탭 없이 바우처 → 일정 → 바우처, 일정은 data/copenhagen.js) -->
         <section id="tab-return" class="tab-content max-w-3xl mx-auto px-4 md:px-8 pt-6">
             <!-- 탭 배너: images/backgrounds 폴더에 Copenhagen.jpg를 넣으면 사진, 없으면 덴마크 빨강 그라데이션 -->
             <div class="relative h-40 -mx-4 -mt-6 md:mx-0 md:mt-0 md:rounded-xl overflow-hidden mb-6 bg-gradient-to-br from-red-500 via-rose-800 to-gray-950">
                 <img src="images/backgrounds/Copenhagen.jpg" onerror="this.remove()" alt="" class="absolute inset-0 w-full h-full object-cover">
                 <div class="absolute inset-0 bg-gradient-to-t from-gray-950/80 via-gray-950/20 to-transparent"></div>
                 <div class="absolute bottom-0 left-0 p-5 text-white">
-                    <p class="text-xs font-medium tracking-wider opacity-80 drop-shadow-md">귀국편 경유 · 코펜하겐</p>
+                    <p class="text-xs font-medium tracking-wider opacity-80 drop-shadow-md">귀국편 경유 · 2.1 · 코펜하겐</p>
                     <h2 class="text-2xl font-bold drop-shadow-lg">🛬 귀국 전 덴마크 레이오버</h2>
                 </div>
             </div>
-            <!-- 귀국 탭 강조색 복구 (빨강) -->
-            <div id="return-summary" class="bg-white dark:bg-nordic-900 p-5 rounded-xl shadow-sm mb-6 border-l-4 border-red-500">
-                <!-- 귀국편 요약은 data/flights.js 데이터로 render.js가 그려줍니다 -->
+            <!-- 여행 개요 (짧게: 소개 한 줄 · 경로 · 요약 4칸 · 팁 2개) -->
+            <div class="bg-red-50 dark:bg-red-900/20 p-4 rounded-xl mb-5 border border-red-100 dark:border-red-800">
+                <div class="flex justify-between items-center gap-2 mb-1.5">
+                    <h3 class="text-base font-bold text-red-800 dark:text-red-300">📍 여행 개요</h3>
+                    <span class="text-xs font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300 whitespace-nowrap">2.1 (월) · 당일 레이오버</span>
+                </div>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-3">인천행을 기다리는 동안 메트로로 시내에 나가 저녁과 야경을 즐기고 돌아와요.</p>
+                <div class="flex flex-wrap items-center gap-1 text-xs font-bold mb-3"><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🛬 코펜하겐</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">🚇 시내</span><span class="text-gray-400">→</span><span class="px-2 py-0.5 rounded-full bg-white dark:bg-nordic-900 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800">✈️ 인천</span></div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm text-gray-600 dark:text-gray-300 mb-3">
+                    <p class="leading-snug"><span class="mr-1">⏳</span><span class="font-bold text-gray-800 dark:text-gray-100">레이오버 <span id="cph-layover"></span></span></p>
+                    <p class="leading-snug"><span class="mr-1">🚇</span><span class="font-bold text-gray-800 dark:text-gray-100">메트로 M2 약 15분</span></p>
+                    <p class="leading-snug"><span class="mr-1">💳</span><span class="font-bold text-gray-800 dark:text-gray-100">덴마크 크로네(DKK)</span></p>
+                    <p class="leading-snug"><span class="mr-1">⏰</span><span class="font-bold text-gray-800 dark:text-gray-100">핀란드보다 1시간 느림</span></p>
+                </div>
+                <!-- 꼭 확인: 헬싱키 체크인 때 문의 -->
+                <div class="mb-3 px-3 py-2 rounded-lg bg-white dark:bg-nordic-900 border-2 border-red-300 dark:border-red-700 text-sm text-gray-700 dark:text-gray-300">
+                    <p class="font-bold text-red-700 dark:text-red-300 mb-0.5">⚠️ 헬싱키 체크인 때 꼭 문의</p>
+                    <p>공항 밖 외출 가능 여부 · 짐 인천까지 연결 · 인천행 탑승권 함께 발급</p>
+                </div>
+                <ul class="text-[13px] text-gray-600 dark:text-gray-400 space-y-1">
+                    <li class="flex gap-1.5"><span>🛂</span><span>돌아오면 보안검색·출국 심사. 출발 2시간 30분 전에 공항으로</span></li>
+                </ul>
             </div>
 
-            <div class="bg-red-50 dark:bg-red-900/20 p-5 rounded-xl border border-red-100 dark:border-red-800">
-                <h3 class="font-bold text-red-800 dark:text-red-300 mb-2">🇩🇰 코펜하겐 3시간 핵심 투어</h3>
-                <p class="text-sm text-gray-700 dark:text-gray-400">
-                    수하물을 부친 후 M2 메트로를 타고 시내(15분 소요)로 이동합니다. 
-                    뉘하운(Nyhavn) 운하에서 겨울 야경을 감상하며 따뜻한 저녁 식사를 하고 공항으로 돌아옵니다.
-                </p>
-            </div>
+            <!-- 코펜하겐행 바우처 → 시내 일정 → 인천행 바우처 (render.js 6-1) -->
+            <div id="copenhagen-day" class="mb-10"></div>
         </section>
         <!-- 7. 가계부 탭 -->
         <section id="tab-budget" class="tab-content max-w-3xl mx-auto px-4 md:px-8 pt-6">
@@ -825,7 +717,8 @@
     <!-- 하단 탭 메뉴 -->
     <!-- ✈️ 여행 부채꼴: 어두운 배경은 하단 바 아래(z-40), 버튼들은 하단 바 위(z-[55]) / 위치는 app.js가 여행 버튼 기준으로 계산 -->
     <div id="trip-fan" hidden>
-        <div class="trip-backdrop fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"></div>
+        <!-- 흐림(backdrop-blur)은 PC에서 버벅이고 아이폰에서 가장자리 번짐이 생겨서 어둡게만 -->
+        <div class="trip-backdrop fixed inset-0 z-40 bg-black/55"></div>
         <div data-trip-items class="fixed z-[55] w-0 h-0"></div>
     </div>
     <nav class="fixed bottom-0 w-full bg-white dark:bg-nordic-950 border-t border-gray-200 dark:border-gray-800 z-50" style="padding-bottom: env(safe-area-inset-bottom);">
@@ -856,6 +749,7 @@
     <script src="data/stockholm.js"></script>
     <script src="data/england.js"></script>
     <script src="data/lapland.js"></script>
+    <script src="data/copenhagen.js"></script>
     <script src="data/packing.js"></script>
     <script src="data/budget.js"></script>
     <script src="data/prep.js"></script>

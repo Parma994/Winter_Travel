@@ -35,7 +35,8 @@ const HELSINKI_DAYS = [
             mapId: 'map-helsinki',
             coords: [60.1967, 25.0355], 
             notes: [
-                '헬싱키 2박 숙소 (위치/체크인 정보는 추후 업데이트)'
+                '헤르토니에미 메트로역에서 걸어서 약 8분 (시내 중앙역까지 메트로 약 10분)',
+                '사우나·헬스장 있음 (사우나는 유료일 수 있어 이용 방법 확인)'
             ],
             mapUrl: 'https://maps.google.com/?q=Noli+Herttoniemi+Helsinki'
         }

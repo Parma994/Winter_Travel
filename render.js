@@ -379,17 +379,20 @@ function renderFlight(flight) {
     });
 }
 
-// 귀국 전 탭 요약 (귀국편 2구간: 헬싱키 → 경유지 → 인천)
-function renderReturnSummary(flight) {
-    const [first, second] = flight.legs;
+// 6-1. 귀국 전 코펜하겐 탭 (당일 레이오버): 코펜하겐행 바우처 → 시내 일정 → 인천행 바우처
+// flight: data/flights.js의 귀국편(2구간)을 한 구간씩 바우처로 / day: data/copenhagen.js
+function renderLayoverDay(flight, day) {
+    const [inLeg, outLeg] = flight.legs;
+    const leg = (badge, tone, l) => renderDayFlight({ badge, tone, legs: [l] });
     return `
-        <h3 class="font-bold text-lg mb-2">${formatKoreanDate(parseDate(first.from.date))} 귀국편 (SAS)</h3>
-        <ul class="text-sm space-y-2 text-gray-600 dark:text-gray-300">
-            <li>• ${first.from.time} ${first.from.city} 출발 ➔ ${first.to.city}행 (${first.flightNo})</li>
-            <li>• ${first.to.time} ${first.to.city} 도착</li>
-            <li>• <span class="font-bold text-red-500">${formatLayover(first.to.time, second.from.time)} ${first.to.city} 레이오버</span></li>
-            <li>• ${second.from.time} ${second.from.city} 출발 ➔ ${second.to.city}행 (${second.flightNo})</li>
-        </ul>`;
+        ${leg(`${inLeg.to.city}행`, 'blue', inLeg).replace('mt-6', '')}
+        <div class="bg-white dark:bg-nordic-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 px-3 pb-4 pt-3 sm:px-4 my-6">
+            <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-1">${day.title}${renderSpecialBadge(specialOfTitle(day.title))}</h4>
+            <div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-4 mb-2 space-y-6">
+                ${day.items.map(item => renderTimelineItem(item)).join('')}
+            </div>
+        </div>
+        ${leg(`${outLeg.to.city}행`, 'red', outLeg).replace('mt-6', '')}`;
 }
 
 // 9. 준비 로드맵 카드 (체크 상태 저장은 app.js의 .pack-chk 로직이 담당)
@@ -952,7 +955,8 @@ renderInto('flight-list', FLIGHTS.map(renderFlight).join(''));
 renderInto('prep-roadmap', PREP_ROADMAP.map(renderRoadmapCard).join('') + SCROLL_END_SPACER);
 renderInto('airport-steps', AIRPORT_STEPS.map((step, i) => renderAirportStep(step, i === AIRPORT_STEPS.length - 1)).join('') + SCROLL_END_SPACER);
 renderInto('finland-weeks', renderFinlandWeeks(FINLAND_WEEKS));
-renderInto('return-summary', renderReturnSummary(FLIGHTS[1]));
+renderInto('copenhagen-day', renderLayoverDay(FLIGHTS[1], COPENHAGEN_DAY));
+renderInto('cph-layover', formatLayover(FLIGHTS[1].legs[0].to.time, FLIGHTS[1].legs[1].from.time));
 renderInto('route-chips', renderRouteChips());
 
 // 본문 중간의 날짜/주차 표시 (데이터에서 가져와 채움)
