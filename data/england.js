@@ -78,7 +78,7 @@ const ENGLAND_DAYS = [
         ],
         stayAfter: '03:00',
         stay: {
-            badge: '1.15 (금) ~ 1.18 (월) 3박',
+            badge: '1.16 (토) ~ 1.18 (월) 3박',
             name: '프리미어 인 런던 웸블리 스타디움 (Premier Inn London Wembley Stadium)',
             shortName: '프리미어 인 웸블리 스타디움',
             flag: '🏨',
@@ -87,7 +87,7 @@ const ENGLAND_DAYS = [
             notes: [
                 '1 Wembley Park Boulevard, London HA9 0GG',
                 '가까운 역: 웸블리 파크(Wembley Park, 주빌리선·메트로폴리탄선)',
-                '첫날 밤(1.15)은 1.16 새벽 3시쯤 도착'
+                '1.16 새벽 3시쯤 도착 예정'
             ],
             mapUrl: 'https://maps.google.com/?q=Premier+Inn+London+Wembley+Stadium'
         }
@@ -96,7 +96,7 @@ const ENGLAND_DAYS = [
         day: 3,
         title: '1월 17일 (일) : 토트넘 직관',
         items: [
-            { time: '09:30', tone: 'gray', title: '기상 및 이동', desc: '전날 많이 돌아다녔으니 휴식 및 근처 카페에서 브런치' },
+            { time: '09:00', tone: 'gray', title: '기상 및 이동', desc: '전날 많이 돌아다녔으니 휴식 및 근처 카페에서 브런치' },
             { time: '10:00', tone: 'green', title: '경기장 이동 전 간단 투어', desc: '웸블리 파크에서 주빌리선으로 런던 브리지역까지 한 번에 (약 30분). 경기장 가는 길에 산책 겸 나머지 투어. 여유가 된다면 여기서 간식 정도로 점심 해결',
                 places: [
                     { name: '버러 마켓', desc: '런던 브리지 근처의 먹거리 시장. 일요일은 10:00~16:00', map: 'Borough Market', coords: [51.5055, -0.0905] },

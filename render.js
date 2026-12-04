@@ -523,15 +523,16 @@ function renderFinlandWeeks(weeks) {
 // 여행지 키('england' 등)로 그 여행이 있는 주차 찾기 (없으면 undefined)
 const findTripWeek = (tripKey) => FINLAND_WEEKS.find(week => week.trip === tripKey);
 
-// 메인 환율 배너에 유로와 함께 보여줄 통화: 오늘이 속한 주차의 여행지(+거기서 이어지는 여행지) 통화
-// 주차 밖(여행 전, 헬싱키 0주차, 귀국 후)이거나 여행지가 유로 지역이면 파운드
+// 메인 환율 배너에 유로와 함께 보여줄 통화: 아직 끝나지 않은 가장 가까운 여행의 통화
+// (data/finland.js의 TRIP_PLACES until: 앞 여행이 끝난 다음 날부터 그 여행이 끝나는 날까지 → 여행 전부터 미리 보여 줌)
+// 모든 여행이 끝난 뒤에는 마지막 여행의 통화
 function getFeaturedCurrencies(dateKey = toDateKey(new Date())) {
-    const week = FINLAND_WEEKS.find(w => w.start <= dateKey && dateKey <= w.end);
-    const placeKeys = week && week.trip
-        ? [week.trip, ...Object.keys(TRIP_PLACES).filter(key => TRIP_PLACES[key].from === week.trip)]
-        : [];
-    const codes = [...new Set(placeKeys.map(key => TRIP_PLACES[key].currency).filter(code => code && code !== 'EUR'))];
-    return codes.length ? codes : ['GBP'];
+    const trips = Object.values(TRIP_PLACES)
+        .filter(place => place.currency && place.currency !== 'EUR' && place.until)
+        .sort((a, b) => a.until.localeCompare(b.until));
+    if (!trips.length) return ['GBP'];
+    const next = trips.find(place => dateKey <= place.until) || trips[trips.length - 1];
+    return [next.currency];
 }
 
 // 메인 지도 아래 주차별 경로 칩 (헬싱키 → 탐페레 거점 → 주차별 여행지 → 주차 미정)
