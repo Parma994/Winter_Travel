@@ -935,6 +935,108 @@ function renderExpenseBars(totals) {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 mt-5">${legend}</div>`;
 }
 
+// 11-3. 추천 영상 (여행 탭·일상 탭 맨 아래, 동작은 app.js 2-3)
+// 링크는 구글 시트 '영상' 탭에 저장 (아이폰 단축어 '여행 영상 저장' 또는 아래 붙여넣기 칸으로 추가)
+// tab: 단축어가 보낸 글자를 아래 names 중 하나라도 들어 있으면 그 탭으로 (예: '런던', '영국' → 런던 탭)
+const VIDEO_TABS = [
+    { id: 'tab-finland', label: '일상', names: ['일상', '탐페레'] },
+    { id: 'tab-helsinki', label: '헬싱키', names: ['헬싱키'] },
+    { id: 'tab-stockholm', label: '스톡홀름', names: ['스톡홀름', '스웨덴', '투르쿠'] },
+    { id: 'tab-england', label: '런던', names: ['런던', '영국', '잉글랜드'] },
+    { id: 'tab-lapland', label: '북극권', names: ['북극권', '로바니에미', '트롬쇠', '라플란드'] },
+    { id: 'tab-return', label: '코펜하겐', names: ['코펜하겐', '덴마크'] }
+];
+function videoTabOf(tab) {
+    const t = String(tab || '').replace(/\s+/g, '');
+    const found = VIDEO_TABS.find(v => v.id === t || v.names.some(name => t.includes(name)));
+    return found ? found.id : null;
+}
+
+// 링크 종류: 유튜브(영상 ID로 썸네일·재생) / 인스타그램 / 그 밖의 링크
+function parseVideoUrl(url) {
+    let u;
+    try { u = new URL(url); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    const host = u.hostname.replace(/^www\.|^m\./, '');
+    let id = null;
+    if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0];
+    else if (host.endsWith('youtube.com')) id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{6,})/) || [])[1];
+    if (id && /^[\w-]{6,}$/.test(id)) return { kind: 'youtube', id, host };
+    if (host.endsWith('instagram.com')) {
+        // /p/코드, /reel/코드, /reels/코드, /tv/코드 → 공식 퍼가기용 깨끗한 주소 (?igsh= 같은 꼬리표는 버림)
+        const m = u.pathname.match(/^\/(?:[\w.]+\/)?(p|reels?|tv)\/([\w-]+)/);
+        const type = m ? (m[1].startsWith('reel') ? 'reel' : m[1]) : null;
+        return {
+            kind: 'instagram', host, reel: type === 'reel',
+            permalink: m ? `https://www.instagram.com/${type}/${m[2]}/` : null
+        };
+    }
+    return { kind: 'link', host };
+}
+
+function renderVideoCard(video) {
+    const info = parseVideoUrl(video.url);
+    if (!info) return '';
+    const url = escapeMealText(video.url);
+    const memo = video.memo ? escapeMealText(video.memo) : '';
+    const footer = (fallback) => `
+        <div class="p-3 flex items-start gap-2">
+            <p class="flex-1 min-w-0 text-sm text-gray-700 dark:text-gray-200 leading-snug">${memo || `<span class="text-gray-400">${fallback}</span>`}</p>
+            <a href="${url}" target="_blank" rel="noopener" class="flex-shrink-0 text-xs font-bold text-blue-500 hover:underline pt-0.5">열기 ↗</a>
+            <button type="button" data-video-delete="${escapeMealText(video.id)}" aria-label="삭제" class="flex-shrink-0 w-6 h-6 -mt-0.5 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30">✕</button>
+        </div>`;
+    const card = 'rounded-xl overflow-hidden bg-white dark:bg-nordic-900 border border-gray-200 dark:border-gray-800 shadow-sm';
+    if (info.kind === 'youtube') {
+        return `
+            <div class="${card}">
+                <button type="button" data-video-play="${info.id}" class="relative block w-full aspect-video bg-black" aria-label="영상 재생">
+                    <img src="https://i.ytimg.com/vi/${info.id}/hqdefault.jpg" loading="lazy" alt="" class="w-full h-full object-cover">
+                    <span class="absolute inset-0 flex items-center justify-center"><span class="w-14 h-10 rounded-xl bg-red-600/95 text-white text-lg flex items-center justify-center shadow-lg">▶</span></span>
+                </button>
+                ${footer('YouTube 영상')}
+            </div>`;
+    }
+    if (info.kind === 'instagram') {
+        return `
+            <div class="${card}">
+                ${info.permalink ? `
+                <button type="button" data-insta-load="${escapeMealText(info.permalink)}" class="w-full h-20 bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 text-white">
+                    <span class="block font-bold">📷 Instagram ${info.reel ? '릴스' : '게시물'}</span>
+                    <span class="block text-xs opacity-90 mt-0.5">탭하면 미리보기</span>
+                </button>` : `
+                <a href="${url}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 h-20 bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 text-white font-bold">📷 Instagram</a>`}
+                ${footer('인스타그램에서 보기')}
+            </div>`;
+    }
+    return `
+        <div class="${card}">
+            <a href="${url}" target="_blank" rel="noopener" class="flex items-center gap-2 px-3 h-12 bg-gray-50 dark:bg-nordic-950 text-sm font-bold text-gray-600 dark:text-gray-300">🔗 ${escapeMealText(info.host)}</a>
+            ${footer('링크')}
+        </div>`;
+}
+
+// state: { hasKey, supported(false = Apps Script 옛 버전), loading }
+function renderVideoSection(tab, videos, state) {
+    const list = [...videos].sort((a, b) => String(b.id).localeCompare(String(a.id))); // 최근 것부터
+    const notice = !state.hasKey ? '🔒 가계부 비밀번호를 넣으면 저장한 영상을 불러와요'
+        : state.supported === false ? '⚠️ Apps Script를 영상 기능이 들어간 새 버전으로 배포해야 해요'
+        : state.loading && !list.length ? '🔄 불러오는 중…' : '';
+    const input = 'min-w-0 text-base sm:text-sm p-2 bg-white dark:bg-nordic-950 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none';
+    return `
+        <div class="mt-4 mb-8">
+            <h2 class="font-bold mb-1">🎬 추천 영상</h2>
+            ${notice ? `<p class="text-sm text-gray-500 dark:text-gray-400 mb-3">${notice}</p>` : ''}
+            ${list.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">${list.map(renderVideoCard).join('')}</div>`
+                : !notice ? `<p class="text-sm text-gray-400 mb-3">아직 저장한 영상이 없어요.</p>` : ''}
+            ${state.hasKey && state.supported !== false ? `
+            <form data-video-add="${tab.id}" class="grid grid-cols-[1fr_auto] gap-2">
+                <input name="url" type="url" required placeholder="유튜브·인스타 링크 붙여넣기" class="${input}">
+                <button type="submit" class="row-span-2 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">추가</button>
+                <input name="memo" maxlength="80" placeholder="메모 (선택, 예: 버러 마켓 맛집 3곳)" class="${input}">
+            </form>` : ''}
+        </div>`;
+}
+
 // 12. 실제 렌더링 실행
 function renderInto(containerId, html) {
     const el = document.getElementById(containerId);

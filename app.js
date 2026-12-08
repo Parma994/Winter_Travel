@@ -243,6 +243,146 @@ async function syncNow() {
 }
 window.syncNow = syncNow; // 가계부 비밀번호를 넣은 직후 바로 동기화
 
+// 2-3. 추천 영상 (여행 탭·일상 탭 맨 아래, 화면은 render.js 11-3)
+// 구글 시트 '영상' 탭에서 읽고, 붙여넣기 칸으로 추가·✕로 삭제 (아이폰 단축어는 Apps Script에 직접 보냄)
+// 마지막으로 받은 목록은 기기에 저장해 두어 오프라인에서도 보임
+let videos = (loadSnapshot('videos') || {}).data || [];
+const videoState = { loading: false, supported: null };
+let videosLoadedAt = 0;
+const videoKey = () => { try { return localStorage.getItem('expenseKey') || ''; } catch (e) { return ''; } };
+
+// 각 탭 맨 아래(맨 위로 버튼 앞)에 영상 칸 자리 만들기
+VIDEO_TABS.forEach(({ id }) => {
+    const section = document.getElementById(id);
+    if (!section) return;
+    const box = document.createElement('div');
+    box.dataset.videoBox = id;
+    const top = section.querySelector('[data-scroll-top]');
+    if (top) section.insertBefore(box, top.parentElement);
+    else section.appendChild(box);
+});
+
+function renderVideos() {
+    const state = { ...videoState, hasKey: !!videoKey() };
+    VIDEO_TABS.forEach(tab => {
+        const box = document.querySelector(`[data-video-box="${tab.id}"]`);
+        if (box) box.innerHTML = renderVideoSection(tab, videos.filter(v => videoTabOf(v.tab) === tab.id), state);
+    });
+}
+
+function useVideos(list) {
+    videos = list;
+    saveSnapshot('videos', list);
+}
+
+async function loadVideos() {
+    const key = videoKey();
+    if (!key || !navigator.onLine) return renderVideos();
+    videoState.loading = true;
+    renderVideos();
+    try {
+        const data = await (await fetch(`${SHEET_SCRIPT_URL}?action=videos&key=${encodeURIComponent(key)}`)).json();
+        if (Array.isArray(data)) videoState.supported = false; // 옛 Apps Script는 action을 모르고 가계부 목록을 돌려줌
+        else if (data && data.status === 'success') { videoState.supported = true; useVideos(data.videos || []); }
+        videosLoadedAt = Date.now();
+    } catch (error) {
+        console.warn('영상 목록을 불러오지 못함 (저장본 표시):', error);
+    } finally {
+        videoState.loading = false;
+        renderVideos();
+    }
+}
+window.loadVideos = loadVideos;
+
+async function postVideo(body) {
+    try {
+        const response = await fetch(SHEET_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 미리 확인 요청(CORS preflight) 없이 보내기
+            body: JSON.stringify({ ...body, key: videoKey() })
+        });
+        const data = await response.json();
+        if (!data || data.status !== 'success') throw new Error(data && data.message);
+        useVideos(data.videos || []);
+        renderVideos();
+        return true;
+    } catch (error) {
+        alert(navigator.onLine ? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' : '오프라인이라 저장할 수 없어요.');
+        return false;
+    }
+}
+
+document.addEventListener('submit', async (e) => {
+    const form = e.target.closest('[data-video-add]');
+    if (!form) return;
+    e.preventDefault();
+    const url = form.elements.url.value.trim();
+    if (!parseVideoUrl(url)) return alert('링크를 확인해 주세요. (https://로 시작하는 주소)');
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    button.textContent = '…';
+    await postVideo({ action: 'addVideo', tab: form.dataset.videoAdd, url, memo: form.elements.memo.value.trim() });
+    renderVideos();
+});
+
+// 인스타그램 공식 퍼가기: 누른 카드만 불러옴 (공개 계정 게시물만 보임, 스크립트는 처음 한 번만 받음)
+let instagramScript = null;
+function loadInstagramEmbed(button) {
+    const permalink = button.dataset.instaLoad;
+    const box = document.createElement('div');
+    box.className = 'bg-white';
+    box.innerHTML = `
+        <blockquote class="instagram-media" data-instgrm-permalink="${permalink}?utm_source=ig_embed" data-instgrm-version="14" data-instgrm-captioned
+            style="margin:0;width:100%;min-width:0;max-width:100%;border:0;border-radius:0;box-shadow:none;padding:0">
+            <a href="${permalink}" target="_blank" rel="noopener" class="flex items-center justify-center h-20 text-sm text-gray-400">인스타그램 불러오는 중…</a>
+        </blockquote>`;
+    button.replaceWith(box);
+    const process = () => window.instgrm && window.instgrm.Embeds.process();
+    if (!instagramScript) {
+        instagramScript = document.createElement('script');
+        instagramScript.async = true;
+        instagramScript.src = 'https://www.instagram.com/embed.js';
+        instagramScript.onload = process;
+        instagramScript.onerror = () => { instagramScript.remove(); instagramScript = null; };
+        document.body.appendChild(instagramScript);
+    } else {
+        process();
+    }
+    // 비공개 계정·인터넷 끊김 등으로 못 불러오면 안내로 바꿔 둠
+    setTimeout(() => {
+        if (box.isConnected && !box.querySelector('iframe')) {
+            box.innerHTML = `<a href="${permalink}" target="_blank" rel="noopener" class="flex flex-col items-center justify-center h-20 text-sm text-gray-500 bg-gray-50 dark:bg-nordic-950 dark:text-gray-400"><span>미리보기를 불러오지 못했어요</span><span class="text-xs text-blue-500 mt-0.5">인스타그램에서 열기 ↗</span></a>`;
+        }
+    }, 10000);
+}
+
+document.addEventListener('click', (e) => {
+    const play = e.target.closest('[data-video-play]');
+    const del = e.target.closest('[data-video-delete]');
+    const insta = e.target.closest('[data-insta-load]');
+    if (play) {
+        // 썸네일을 누르면 그 자리에서 재생 (처음부터 플레이어를 여러 개 띄우면 무거워서)
+        const frame = document.createElement('iframe');
+        frame.src = `https://www.youtube-nocookie.com/embed/${play.dataset.videoPlay}?autoplay=1&playsinline=1`;
+        frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+        frame.allowFullscreen = true;
+        frame.className = 'block w-full aspect-video';
+        play.replaceWith(frame);
+    } else if (insta) {
+        loadInstagramEmbed(insta);
+    } else if (del) {
+        if (confirm('이 영상을 목록에서 지울까요?')) postVideo({ action: 'deleteVideo', id: del.dataset.videoDelete });
+    }
+});
+
+renderVideos();
+document.addEventListener('DOMContentLoaded', () => setTimeout(loadVideos, 1200));
+window.addEventListener('online', loadVideos);
+// 단축어로 보낸 뒤 앱으로 돌아오면 새로 받아 오게 (1분에 한 번까지)
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - videosLoadedAt > 60000) loadVideos();
+});
+
 // 오른쪽 위 백업 버튼 아이콘 + 말풍선 내용 (상태가 바뀔 때마다 호출)
 const syncAgo = (ms) => {
     const min = Math.floor((Date.now() - ms) / 60000);
@@ -1073,6 +1213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         keyInput.value = '';
         fetchExpenses();
         syncNow(); // 기기 기록도 바로 시트와 맞춤
+        loadVideos(); // 추천 영상도
     });
 
     // -----------------------------------------------------
