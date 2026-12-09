@@ -307,17 +307,34 @@ async function postVideo(body) {
         renderVideos();
         return true;
     } catch (error) {
-        alert(navigator.onLine ? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' : '오프라인이라 저장할 수 없어요.');
+        if (error && error.message === 'memo required') alert('인스타 링크는 메모가 꼭 필요해요.');
+        else alert(navigator.onLine ? '저장하지 못했어요. 잠시 후 다시 시도해 주세요.' : '오프라인이라 저장할 수 없어요.');
         return false;
     }
 }
+
+// 인스타 링크를 붙여넣으면 메모 칸을 필수로 바꿔 보여 줌
+const MEMO_PLACEHOLDER = { optional: '메모 (선택, 예: 버러 마켓 맛집 3곳)', required: '메모 (인스타는 필수, 예: 세븐 다이얼스 카페)' };
+document.addEventListener('input', (e) => {
+    const form = e.target.closest('[data-video-add]');
+    if (!form || e.target.name !== 'url') return;
+    const info = parseVideoUrl(e.target.value.trim());
+    const required = !!info && info.kind === 'instagram';
+    form.elements.memo.required = required;
+    form.elements.memo.placeholder = required ? MEMO_PLACEHOLDER.required : MEMO_PLACEHOLDER.optional;
+});
 
 document.addEventListener('submit', async (e) => {
     const form = e.target.closest('[data-video-add]');
     if (!form) return;
     e.preventDefault();
     const url = form.elements.url.value.trim();
-    if (!parseVideoUrl(url)) return alert('링크를 확인해 주세요. (https://로 시작하는 주소)');
+    const info = parseVideoUrl(url);
+    if (!info) return alert('링크를 확인해 주세요. (https://로 시작하는 주소)');
+    if (info.kind === 'instagram' && !form.elements.memo.value.trim()) {
+        form.elements.memo.focus();
+        return alert('인스타 링크는 겉으로 내용이 안 보여서 메모가 꼭 필요해요.');
+    }
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     button.textContent = '…';
@@ -325,18 +342,24 @@ document.addEventListener('submit', async (e) => {
     renderVideos();
 });
 
-// 인스타그램 공식 퍼가기: 누른 카드만 불러옴 (공개 계정 게시물만 보임, 스크립트는 처음 한 번만 받음)
+// 인스타그램 공식 퍼가기: 카드를 누르면 팝업으로 띄움 (카드 안에서 펼치면 길어져서 화면이 망가짐)
+// 공개 계정 게시물만 보이고, 무거운 embed.js는 처음 열 때 한 번만 받음
+const instaModal = document.getElementById('insta-modal');
+const instaBody = document.getElementById('insta-body');
 let instagramScript = null;
-function loadInstagramEmbed(button) {
-    const permalink = button.dataset.instaLoad;
-    const box = document.createElement('div');
-    box.className = 'bg-white';
-    box.innerHTML = `
+let instaFailTimer = null;
+
+function openInstagram(permalink, title) {
+    document.getElementById('insta-title').textContent = title ? `📷 ${title}` : '📷 Instagram';
+    document.getElementById('insta-link').href = permalink;
+    instaBody.innerHTML = `
         <blockquote class="instagram-media" data-instgrm-permalink="${permalink}?utm_source=ig_embed" data-instgrm-version="14" data-instgrm-captioned
             style="margin:0;width:100%;min-width:0;max-width:100%;border:0;border-radius:0;box-shadow:none;padding:0">
-            <a href="${permalink}" target="_blank" rel="noopener" class="flex items-center justify-center h-20 text-sm text-gray-400">인스타그램 불러오는 중…</a>
+            <a href="${permalink}" target="_blank" rel="noopener" class="flex items-center justify-center h-40 text-sm text-gray-400">인스타그램 불러오는 중…</a>
         </blockquote>`;
-    button.replaceWith(box);
+    instaModal.hidden = false;
+    document.body.style.overflow = 'hidden'; // 뒤 화면 스크롤 막기
+
     const process = () => window.instgrm && window.instgrm.Embeds.process();
     if (!instagramScript) {
         instagramScript = document.createElement('script');
@@ -349,17 +372,28 @@ function loadInstagramEmbed(button) {
         process();
     }
     // 비공개 계정·인터넷 끊김 등으로 못 불러오면 안내로 바꿔 둠
-    setTimeout(() => {
-        if (box.isConnected && !box.querySelector('iframe')) {
-            box.innerHTML = `<a href="${permalink}" target="_blank" rel="noopener" class="flex flex-col items-center justify-center h-20 text-sm text-gray-500 bg-gray-50 dark:bg-nordic-950 dark:text-gray-400"><span>미리보기를 불러오지 못했어요</span><span class="text-xs text-blue-500 mt-0.5">인스타그램에서 열기 ↗</span></a>`;
+    clearTimeout(instaFailTimer);
+    instaFailTimer = setTimeout(() => {
+        if (!instaModal.hidden && !instaBody.querySelector('iframe')) {
+            instaBody.innerHTML = `<a href="${permalink}" target="_blank" rel="noopener" class="flex flex-col items-center justify-center h-40 text-sm text-gray-500"><span>미리보기를 불러오지 못했어요</span><span class="text-xs text-blue-500 mt-1">인스타그램에서 열기 ↗</span></a>`;
         }
     }, 10000);
 }
+
+function closeInstagram() {
+    instaModal.hidden = true;
+    instaBody.innerHTML = ''; // 재생 중인 릴스 멈춤
+    document.body.style.overflow = '';
+    clearTimeout(instaFailTimer);
+}
+instaModal.addEventListener('click', (e) => { if (e.target.closest('[data-insta-close]')) closeInstagram(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !instaModal.hidden) closeInstagram(); });
 
 document.addEventListener('click', (e) => {
     const play = e.target.closest('[data-video-play]');
     const del = e.target.closest('[data-video-delete]');
     const insta = e.target.closest('[data-insta-load]');
+    const slide = e.target.closest('[data-video-scroll]');
     if (play) {
         // 썸네일을 누르면 그 자리에서 재생 (처음부터 플레이어를 여러 개 띄우면 무거워서)
         const frame = document.createElement('iframe');
@@ -368,12 +402,32 @@ document.addEventListener('click', (e) => {
         frame.allowFullscreen = true;
         frame.className = 'block w-full aspect-video';
         play.replaceWith(frame);
+    } else if (slide) {
+        const scroller = slide.closest('[data-video-box]').querySelector('[data-video-scroller]');
+        const step = scroller.firstElementChild.offsetWidth + 12; // 카드 한 장 + 간격(gap-3)
+        scroller.scrollBy({ left: Number(slide.dataset.videoScroll) * step, behavior: 'smooth' });
     } else if (insta) {
-        loadInstagramEmbed(insta);
+        openInstagram(insta.dataset.instaLoad, insta.dataset.instaTitle);
     } else if (del) {
         if (confirm('이 영상을 목록에서 지울까요?')) postVideo({ action: 'deleteVideo', id: del.dataset.videoDelete });
     }
 });
+
+// 가로로 넘길 때 "2 / 5" 표시와 양 끝 화살표 비활성화 (scroll은 위로 전달되지 않아서 capture로 받음)
+document.addEventListener('scroll', (e) => {
+    const scroller = e.target;
+    if (!(scroller instanceof Element) || !scroller.matches('[data-video-scroller]')) return;
+    const box = scroller.closest('[data-video-box]');
+    const cards = scroller.children;
+    const step = cards[0].offsetWidth + 12;
+    const atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 4;
+    const index = atEnd ? cards.length - 1 : Math.round(scroller.scrollLeft / step);
+    const pos = box.querySelector('[data-video-pos]');
+    if (pos) pos.textContent = `${index + 1} / ${cards.length}`;
+    box.querySelectorAll('[data-video-scroll]').forEach(button => {
+        button.disabled = button.dataset.videoScroll === '-1' ? scroller.scrollLeft <= 4 : atEnd;
+    });
+}, { capture: true, passive: true });
 
 renderVideos();
 document.addEventListener('DOMContentLoaded', () => setTimeout(loadVideos, 1200));

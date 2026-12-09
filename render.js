@@ -979,9 +979,10 @@ function renderVideoCard(video) {
     if (!info) return '';
     const url = escapeMealText(video.url);
     const memo = video.memo ? escapeMealText(video.memo) : '';
-    const footer = (fallback) => `
+    // text: 아래 줄에 쓸 글 (보통 메모, 메모가 없으면 fallback을 흐리게)
+    const footer = (fallback, text = memo) => `
         <div class="p-3 flex items-start gap-2">
-            <p class="flex-1 min-w-0 text-sm text-gray-700 dark:text-gray-200 leading-snug">${memo || `<span class="text-gray-400">${fallback}</span>`}</p>
+            <p class="flex-1 min-w-0 text-sm text-gray-700 dark:text-gray-200 leading-snug">${text || `<span class="text-gray-400">${fallback}</span>`}</p>
             <a href="${url}" target="_blank" rel="noopener" class="flex-shrink-0 text-xs font-bold text-blue-500 hover:underline pt-0.5">열기 ↗</a>
             <button type="button" data-video-delete="${escapeMealText(video.id)}" aria-label="삭제" class="flex-shrink-0 w-6 h-6 -mt-0.5 rounded-full text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30">✕</button>
         </div>`;
@@ -997,36 +998,54 @@ function renderVideoCard(video) {
             </div>`;
     }
     if (info.kind === 'instagram') {
+        // 인스타는 겉으로 내용이 안 보여서 메모를 카드 제목처럼 크게 (메모는 저장할 때 필수)
+        const kind = `📷 Instagram ${info.reel ? '릴스' : info.permalink ? '게시물' : ''}`.trim();
+        const title = memo
+            ? `<span class="block text-lg font-bold leading-snug line-clamp-3 break-keep">${memo}</span>`
+            : `<span class="block font-bold opacity-80">메모 없음</span>`;
+        const gradient = 'flex flex-col items-center justify-center w-full aspect-video px-5 text-center bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 text-white';
         return `
             <div class="${card}">
                 ${info.permalink ? `
-                <button type="button" data-insta-load="${escapeMealText(info.permalink)}" class="w-full h-20 bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 text-white">
-                    <span class="block font-bold">📷 Instagram ${info.reel ? '릴스' : '게시물'}</span>
-                    <span class="block text-xs opacity-90 mt-0.5">탭하면 미리보기</span>
+                <button type="button" data-insta-load="${escapeMealText(info.permalink)}" data-insta-title="${memo}" class="${gradient}">
+                    ${title}
+                    <span class="block text-xs opacity-90 mt-2">탭하면 미리보기</span>
                 </button>` : `
-                <a href="${url}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 h-20 bg-gradient-to-br from-purple-500 via-pink-500 to-amber-400 text-white font-bold">📷 Instagram</a>`}
-                ${footer('인스타그램에서 보기')}
+                <a href="${url}" target="_blank" rel="noopener" class="${gradient}">${title}</a>`}
+                ${footer('', `<span class="text-gray-500 dark:text-gray-400">${kind}</span>`)}
             </div>`;
     }
     return `
         <div class="${card}">
-            <a href="${url}" target="_blank" rel="noopener" class="flex items-center gap-2 px-3 h-12 bg-gray-50 dark:bg-nordic-950 text-sm font-bold text-gray-600 dark:text-gray-300">🔗 ${escapeMealText(info.host)}</a>
+            <a href="${url}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 px-3 aspect-video bg-gray-50 dark:bg-nordic-950 text-sm font-bold text-gray-600 dark:text-gray-300">🔗 ${escapeMealText(info.host)}</a>
             ${footer('링크')}
         </div>`;
 }
 
 // state: { hasKey, supported(false = Apps Script 옛 버전), loading }
 function renderVideoSection(tab, videos, state) {
-    const list = [...videos].sort((a, b) => String(b.id).localeCompare(String(a.id))); // 최근 것부터
+    const list = videos.filter(video => parseVideoUrl(video.url)).sort((a, b) => String(b.id).localeCompare(String(a.id))); // 최근 것부터
     const notice = !state.hasKey ? '🔒 가계부 비밀번호를 넣으면 저장한 영상을 불러와요'
         : state.supported === false ? '⚠️ Apps Script를 영상 기능이 들어간 새 버전으로 배포해야 해요'
         : state.loading && !list.length ? '🔄 불러오는 중…' : '';
     const input = 'min-w-0 text-base sm:text-sm p-2 bg-white dark:bg-nordic-950 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none';
+    // 가로로 넘겨 보기: 폰은 한 장 + 다음 카드가 살짝 보이게, 넓은 화면은 두 장씩
+    const arrow = 'w-7 h-7 rounded-full bg-gray-100 dark:bg-nordic-800 text-gray-600 dark:text-gray-300 text-sm font-bold disabled:opacity-30';
+    const controls = list.length > 1 ? `
+        <div class="flex items-center gap-1.5 ${list.length === 2 ? 'sm:hidden' : ''}">
+            <span data-video-pos class="text-xs text-gray-400 tabular-nums mr-1">1 / ${list.length}</span>
+            <button type="button" data-video-scroll="-1" aria-label="이전 영상" class="${arrow}" disabled>‹</button>
+            <button type="button" data-video-scroll="1" aria-label="다음 영상" class="${arrow}">›</button>
+        </div>` : '';
+    const slides = list.map(video => `<div class="snap-start shrink-0 w-[85%] sm:w-[calc(50%-0.375rem)]">${renderVideoCard(video)}</div>`).join('');
     return `
         <div class="mt-4 mb-8">
-            <h2 class="font-bold mb-1">🎬 추천 영상</h2>
+            <div class="flex items-center justify-between mb-1">
+                <h2 class="font-bold">🎬 추천 영상</h2>
+                ${controls}
+            </div>
             ${notice ? `<p class="text-sm text-gray-500 dark:text-gray-400 mb-3">${notice}</p>` : ''}
-            ${list.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">${list.map(renderVideoCard).join('')}</div>`
+            ${list.length ? `<div data-video-scroller class="flex items-start gap-3 overflow-x-auto snap-x snap-mandatory overscroll-x-contain hide-scrollbar pt-1 pb-2 mb-1">${slides}</div>`
                 : !notice ? `<p class="text-sm text-gray-400 mb-3">아직 저장한 영상이 없어요.</p>` : ''}
             ${state.hasKey && state.supported !== false ? `
             <form data-video-add="${tab.id}" class="grid grid-cols-[1fr_auto] gap-2">
