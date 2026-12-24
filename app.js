@@ -144,7 +144,7 @@ document.addEventListener('click', (e) => {
 // - 같은 항목을 두 기기에서 고치면 나중에 고친 쪽이 이김 (항목별 updatedAt 비교)
 // - 비밀번호는 가계부와 같은 'expenseKey' (없으면 동기화 안 함) / 다크 모드 등 기기별 설정과 임시 저장본은 올리지 않음
 const SHEET_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8aKRlruKIgUlRWpEAAOzLqog6Sm3ZulxbnqNLU6byGMBd3k4ec0tz6pZqdFvldA8k/exec";
-const SYNC_SKIP = (key) => ['theme', 'expenseKey', 'expenseScriptVersion', 'rateHistory'].includes(key)
+const SYNC_SKIP = (key) => ['theme', 'expenseKey', 'expenseScriptVersion', 'rateHistory', 'todayPopupSeen'].includes(key)
     || key.startsWith('snapshot:') || key.startsWith('sync:');
 const SYNC_META = 'sync:meta';       // { key: 이 기기 값이 바뀐(또는 시트에서 받은) 시각 }
 const SYNC_PENDING = 'sync:pending'; // 아직 시트에 못 올린 key 목록
@@ -436,6 +436,68 @@ window.addEventListener('online', loadVideos);
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - videosLoadedAt > 60000) loadVideos();
 });
+
+// 2-4. 오늘의 일정 팝업: 여행 기간(출국일 ~ 귀국일)에 앱을 열면 하루 한 번 (내용은 render.js 11-4)
+// 주소 끝에 ?today=2027-01-16 을 붙이면 그날 팝업을 미리 볼 수 있음 (본 기록은 남기지 않음)
+const todayModal = document.getElementById('today-modal');
+const TODAY_SEEN_KEY = 'todayPopupSeen'; // 이 기기에서 팝업을 띄운 날짜 (동기화 안 함)
+const todayParam = new URLSearchParams(location.search).get('today');
+const todayPreview = /^\d{4}-\d{2}-\d{2}$/.test(todayParam || '') ? todayParam : null;
+let todayPlan = null;
+
+function openTodayPopup(dateKey) {
+    todayPlan = getTodayPlan(dateKey);
+    if (!todayPlan) return false;
+    document.getElementById('today-body').innerHTML = renderTodayPopup(todayPlan);
+    todayModal.hidden = false;
+    document.body.style.overflow = 'hidden'; // 뒤 화면 스크롤 막기
+    return true;
+}
+function closeTodayPopup() {
+    if (todayModal.hidden) return;
+    todayModal.hidden = true;
+    document.body.style.overflow = '';
+}
+// 오늘의 일정 보러 가기: 그 탭으로 가서 오늘 Day 탭(또는 일상 탭의 오늘 카드)을 열고 거기로 스크롤
+function goToTodayEntry(entry) {
+    closeTodayPopup();
+    switchTab(entry.tabId, document.querySelector(`.tab-btn[onclick*="'${entry.tabId}'"]`));
+    setTimeout(() => {
+        const tab = document.getElementById(entry.tabId);
+        let target = null;
+        if (entry.dayIndex !== undefined) {
+            const dayTab = tab.querySelector(`[data-day-tab="${entry.dayIndex}"]`);
+            if (dayTab) { dayTab.click(); target = dayTab.closest('[data-day-tabs]'); }
+        } else if (entry.date) {
+            const card = tab.querySelector(`details[data-date="${entry.date}"]`);
+            if (card) {
+                const panel = card.closest('.week-panel');
+                if (panel && panel.hidden) tab.querySelector(`.week-tab[data-week="${panel.dataset.week}"]`)?.click();
+                card.open = true;
+                target = card;
+            }
+        } else if (entry.tabId === 'tab-return') {
+            target = document.getElementById('copenhagen-day');
+        }
+        if (target) window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - 90, behavior: 'smooth' });
+    }, 120);
+}
+todayModal.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-today-go]');
+    if (go) goToTodayEntry(todayPlan.entries[Number(go.dataset.todayGo)]);
+    else if (e.target.closest('[data-today-close]')) closeTodayPopup();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTodayPopup(); });
+
+// 오늘 아직 안 띄웠으면 띄움 (앱을 켠 채로 날짜가 바뀐 뒤 다시 볼 때도)
+function showTodayPopupOnce() {
+    const key = todayPreview || toDateKey(new Date());
+    if (!todayPreview && localStorage.getItem(TODAY_SEEN_KEY) === key) return;
+    if (!todayModal.hidden || !instaModal.hidden) return;
+    if (openTodayPopup(key) && !todayPreview) localStorage.setItem(TODAY_SEEN_KEY, key);
+}
+window.addEventListener('load', () => setTimeout(showTodayPopupOnce, 400));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') showTodayPopupOnce(); });
 
 // 오른쪽 위 백업 버튼 아이콘 + 말풍선 내용 (상태가 바뀔 때마다 호출)
 const syncAgo = (ms) => {
@@ -1564,6 +1626,196 @@ document.addEventListener('click', (e) => {
         if (box.querySelector(`#${mapId}`)) setTimeout(() => stayMap.invalidateSize(), 50);
     });
     setTimeout(() => initPlaceMaps(box), 50);
+});
+
+// 12-2. 일상 탭 날짜 맞바꾸기: 카드의 '🔄 다른 날과 바꾸기' → 날짜 고르기 팝업 → 두 날의 일정을 통째로 맞바꿈
+// 바꾼 기록은 render.js의 finlandSwaps ('finlandSwaps' 키, 기기 동기화됨), data/finland.js 원본은 그대로
+const swapModal = document.getElementById('swap-modal');
+let swapFrom = null;
+
+function saveFinlandSwaps() {
+    // 제자리로 돌아온 날, 빈 날끼리 바뀐 날은 기록에서 뺌 (보이는 건 똑같고 🔄 배지만 사라짐)
+    Object.keys(finlandSwaps).forEach(key => {
+        if (finlandSwaps[key] === key || (!finlandHasContent(key) && !finlandHasContent(finlandSwaps[key]))) delete finlandSwaps[key];
+    });
+    try {
+        if (Object.keys(finlandSwaps).length) localStorage.setItem(FINLAND_SWAP_KEY, JSON.stringify(finlandSwaps));
+        else localStorage.removeItem(FINLAND_SWAP_KEY);
+    } catch (e) {}
+    localChanged(FINLAND_SWAP_KEY);
+}
+
+// 바뀐 날짜 카드만 다시 그림 (펼침 상태 유지, 장소 지도는 펼칠 때 만듦)
+function refreshFinlandDays(keys, flash = []) {
+    const todayKey = toDateKey(new Date());
+    keys.forEach(key => {
+        const old = document.querySelector(`#finland-weeks details[data-date="${key}"]`);
+        if (!old) return;
+        old.insertAdjacentHTML('afterend', renderFinlandDay(parseDate(key), todayKey));
+        const fresh = old.nextElementSibling;
+        fresh.open = old.open;
+        old.remove();
+        fresh.addEventListener('toggle', () => { if (fresh.open) setTimeout(() => initPlaceMaps(fresh), 50); });
+        if (fresh.open) setTimeout(() => initPlaceMaps(fresh), 50);
+        if (flash.includes(key)) { // 바뀐 곳을 잠깐 보라색으로
+            fresh.classList.add('bg-violet-50', 'dark:bg-violet-900/20');
+            setTimeout(() => fresh.classList.remove('bg-violet-50', 'dark:bg-violet-900/20'), 1500);
+        }
+    });
+}
+
+function swapFinlandDays(a, b) {
+    const sourceA = finlandSourceOf(a);
+    finlandSwaps[a] = finlandSourceOf(b);
+    finlandSwaps[b] = sourceA;
+    saveFinlandSwaps();
+    refreshFinlandDays([a, b], [a, b]);
+}
+
+function openSwapPicker(key) {
+    swapFrom = key;
+    const day = getFinlandDay(key);
+    document.getElementById('swap-title').textContent = `🔄 ${formatShortDate(parseDate(key))} 일정 바꾸기`;
+    document.getElementById('swap-sub').textContent = `${day.title || '일정 없음'} → 맞바꿀 날짜를 고르세요`;
+    document.getElementById('swap-body').innerHTML = renderSwapPicker(key);
+    swapModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    swapModal.querySelector('[data-swap-self]')?.scrollIntoView({ block: 'center' });
+}
+function closeSwapPicker() {
+    if (swapModal.hidden) return;
+    swapModal.hidden = true;
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-swap-open]');
+    const reset = e.target.closest('[data-swap-reset]');
+    if (open) openSwapPicker(open.dataset.swapOpen);
+    if (reset) {
+        // 이 날의 원래 일정이 지금 가 있는 날과 다시 맞바꿈
+        const key = reset.dataset.swapReset;
+        const holder = Object.keys(finlandSwaps).find(k => finlandSwaps[k] === key);
+        if (holder) swapFinlandDays(key, holder);
+    }
+});
+swapModal.addEventListener('click', (e) => {
+    const to = e.target.closest('[data-swap-to]');
+    if (to) {
+        swapFinlandDays(swapFrom, to.dataset.swapTo);
+        closeSwapPicker();
+    } else if (e.target.closest('[data-swap-reset-all]')) {
+        if (!confirm('바꾼 날짜를 모두 원래대로 돌릴까요?')) return;
+        const keys = Object.keys(finlandSwaps);
+        finlandSwaps = {};
+        saveFinlandSwaps();
+        refreshFinlandDays(keys, keys);
+        closeSwapPicker();
+    } else if (e.target.closest('[data-swap-close]')) {
+        closeSwapPicker();
+    }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSwapPicker(); });
+// 다른 기기에서 바꾼 것을 받아 오면 다시 그림
+document.addEventListener('syncapplied', (e) => {
+    if (!e.detail.includes(FINLAND_SWAP_KEY)) return;
+    const before = Object.keys(finlandSwaps);
+    finlandSwaps = loadFinlandSwaps();
+    refreshFinlandDays([...new Set([...before, ...Object.keys(finlandSwaps)])]);
+});
+
+// 12-3. 일상 탭 '＋ 일정 추가': 장소 추천(data/tampere_places.js)에서 고르거나 직접 적어서 그날에 추가
+// 추가한 일정은 render.js의 finlandPlans ('finlandPlans' 키, 기기 동기화됨)에 원래 날짜 기준으로 저장
+const planModal = document.getElementById('plan-modal');
+let planDate = null;
+let planAutoTitle = ''; // 장소를 골라 자동으로 채운 제목 (다른 장소를 고르면 바꿔 줌, 직접 고친 제목은 그대로)
+
+const allFinlandKeys = () => [...document.querySelectorAll('#finland-weeks details[data-date]')].map(el => el.dataset.date);
+function saveFinlandPlans() {
+    Object.keys(finlandPlans).forEach(key => { if (!finlandPlans[key].length) delete finlandPlans[key]; });
+    try {
+        if (Object.keys(finlandPlans).length) localStorage.setItem(FINLAND_PLAN_KEY, JSON.stringify(finlandPlans));
+        else localStorage.removeItem(FINLAND_PLAN_KEY);
+    } catch (e) {}
+    localChanged(FINLAND_PLAN_KEY);
+}
+
+function openPlanForm(key) {
+    planDate = key;
+    planAutoTitle = '';
+    document.getElementById('plan-title').textContent = `＋ ${formatShortDate(parseDate(key))} 일정 추가`;
+    document.getElementById('plan-body').innerHTML = renderPlanForm();
+    planModal.hidden = false;
+    document.body.style.overflow = 'hidden';
+}
+function closePlanForm() {
+    if (planModal.hidden) return;
+    planModal.hidden = true;
+    document.body.style.overflow = '';
+}
+
+document.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-plan-open]');
+    const del = e.target.closest('[data-plan-delete]');
+    if (open) openPlanForm(open.dataset.planOpen);
+    if (del && confirm('이 일정을 지울까요?')) {
+        const [source, id] = del.dataset.planDelete.split('|');
+        finlandPlans[source] = (finlandPlans[source] || []).filter(item => item.id !== id);
+        saveFinlandPlans();
+        // 지워서 빈 날끼리 바뀐 상태가 되면 🔄 배지도 정리
+        if (Object.keys(finlandSwaps).some(k => !finlandHasContent(k) && !finlandHasContent(finlandSwaps[k]))) saveFinlandSwaps();
+        refreshFinlandDays(allFinlandKeys()); // 방문 횟수가 다른 날에도 보여서 전부 다시 그림
+    }
+});
+
+planModal.addEventListener('click', (e) => {
+    const placeButton = e.target.closest('[data-plan-place]');
+    if (placeButton) {
+        const form = planModal.querySelector('[data-plan-form]');
+        const picked = placeButton.getAttribute('aria-pressed') !== 'true';
+        planModal.querySelectorAll('[data-plan-place]').forEach(b => b.setAttribute('aria-pressed', String(picked && b === placeButton)));
+        form.elements.place.value = picked ? placeButton.dataset.planPlace : '';
+        const title = form.elements.title;
+        if (!title.value.trim() || title.value === planAutoTitle) {
+            planAutoTitle = picked ? TAMPERE_PLACE_BY_ID[placeButton.dataset.planPlace].name : '';
+            title.value = planAutoTitle;
+        }
+    } else if (e.target.closest('[data-plan-close]')) {
+        closePlanForm();
+    }
+});
+// 장소가 많을 때 검색 (이름·묶음·설명)
+planModal.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-plan-search]')) return;
+    const word = e.target.value.trim().toLowerCase();
+    planModal.querySelectorAll('[data-plan-place]').forEach(b => { b.style.display = !word || b.dataset.search.includes(word) ? '' : 'none'; });
+    planModal.querySelectorAll('[data-plan-category]').forEach(label => {
+        let next = label.nextElementSibling, visible = false;
+        while (next && next.matches('[data-plan-place]')) { if (next.style.display !== 'none') visible = true; next = next.nextElementSibling; }
+        label.style.display = visible ? '' : 'none';
+    });
+});
+planModal.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const place = form.elements.place.value;
+    const title = form.elements.title.value.trim() || (place ? TAMPERE_PLACE_BY_ID[place].name : '');
+    if (!title) { form.elements.title.focus(); return alert('제목을 적거나 장소를 골라 주세요.'); }
+    const source = finlandSourceOf(planDate); // 날짜를 맞바꿔 둔 날이면 그 일정 쪽에 붙임
+    const item = { id: String(Date.now()), time: form.elements.time.value || '미정', title, desc: form.elements.desc.value.trim() };
+    if (place) item.place = place;
+    finlandPlans[source] = [...(finlandPlans[source] || []), item];
+    saveFinlandPlans();
+    closePlanForm();
+    refreshFinlandDays(allFinlandKeys(), [planDate]);
+    const card = document.querySelector(`#finland-weeks details[data-date="${planDate}"]`);
+    if (card && !card.open) card.open = true;
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePlanForm(); });
+document.addEventListener('syncapplied', (e) => {
+    if (!e.detail.includes(FINLAND_PLAN_KEY)) return;
+    finlandPlans = loadFinlandPlans();
+    refreshFinlandDays(allFinlandKeys());
 });
 
 // 13. 체크리스트 로컬 스토리지 통합 연동 (준비 로드맵 & 패킹 리스트)

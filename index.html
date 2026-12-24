@@ -686,6 +686,51 @@
         </div>
     </div>
 
+    <!-- 일상 탭 '＋ 일정 추가' 팝업 (내용은 render.js renderPlanForm, 동작은 app.js 12-3) -->
+    <div id="plan-modal" hidden class="fixed inset-0 z-[60]">
+        <div data-plan-close class="absolute inset-0 bg-black/40"></div>
+        <div class="absolute inset-0 flex items-end sm:items-center justify-center pointer-events-none">
+        <div role="dialog" aria-modal="true" aria-labelledby="plan-title" class="pointer-events-auto relative w-full sm:max-w-md max-h-[90vh] flex flex-col bg-white dark:bg-nordic-900 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between gap-2 px-5 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+                <h3 id="plan-title" class="font-bold text-lg text-gray-800 dark:text-gray-100">＋ 일정 추가</h3>
+                <button type="button" data-plan-close aria-label="닫기" class="flex-shrink-0 w-8 h-8 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-nordic-800">✕</button>
+            </div>
+            <div id="plan-body" class="px-4 py-3 pb-8 sm:pb-4 overflow-y-auto overscroll-contain"></div>
+        </div>
+        </div>
+    </div>
+
+    <!-- 일상 탭 '다른 날과 바꾸기' 팝업 (내용은 render.js renderSwapPicker, 동작은 app.js 12-2) -->
+    <div id="swap-modal" hidden class="fixed inset-0 z-[60]">
+        <div data-swap-close class="absolute inset-0 bg-black/40"></div>
+        <div class="absolute inset-0 flex items-end sm:items-center justify-center pointer-events-none">
+        <div role="dialog" aria-modal="true" aria-labelledby="swap-title" class="pointer-events-auto relative w-full sm:max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-nordic-900 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
+            <div class="flex items-start justify-between gap-2 px-5 pt-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+                <div class="min-w-0">
+                    <h3 id="swap-title" class="font-bold text-lg text-gray-800 dark:text-gray-100">🔄 일정 바꾸기</h3>
+                    <p id="swap-sub" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5"></p>
+                </div>
+                <button type="button" data-swap-close aria-label="닫기" class="flex-shrink-0 w-8 h-8 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-nordic-800">✕</button>
+            </div>
+            <div id="swap-body" class="px-3 py-3 pb-8 sm:pb-4 overflow-y-auto overscroll-contain"></div>
+        </div>
+        </div>
+    </div>
+
+    <!-- 오늘의 일정 팝업 (여행 기간에 하루 한 번, 내용은 render.js renderTodayPopup, 동작은 app.js 2-4) -->
+    <div id="today-modal" hidden class="fixed inset-0 z-[60]">
+        <div data-today-close class="absolute inset-0 bg-black/50"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4 pointer-events-none">
+        <div role="dialog" aria-modal="true" aria-labelledby="today-title" class="pointer-events-auto relative w-full max-w-sm max-h-[85vh] flex flex-col bg-white dark:bg-nordic-900 rounded-2xl shadow-2xl overflow-hidden">
+            <button type="button" data-today-close aria-label="닫기" class="absolute top-2 right-2 z-10 w-8 h-8 rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-nordic-800">✕</button>
+            <div id="today-body" class="overflow-y-auto overscroll-contain"></div>
+            <div class="px-5 pt-2 pb-4">
+                <button type="button" data-today-close class="w-full py-2 text-sm font-bold text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">닫기</button>
+            </div>
+        </div>
+        </div>
+    </div>
+
     <!-- 추천 영상 인스타그램 미리보기 팝업 (동작은 app.js 2-3 openInstagram) -->
     <div id="insta-modal" hidden class="fixed inset-0 z-[60]">
         <div data-insta-close class="absolute inset-0 bg-black/60"></div>
@@ -769,6 +814,7 @@
     <script src="data/budget.js"></script>
     <script src="data/prep.js"></script>
     <script src="data/finland.js"></script>
+    <script src="data/tampere_places.js"></script>
     <script src="data/meals.js"></script>
     <script src="render.js"></script>
     <script src="app.js"></script>

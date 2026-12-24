@@ -39,7 +39,7 @@ function renderPlace(place, number, mapId) {
         ? ` <a href="https://maps.google.com/?q=${encodeURIComponent(place.map)}" target="_blank" class="font-bold text-blue-500 hover:underline whitespace-nowrap">지도 ↗</a>`
         : '';
     // 지도에 핀이 있는 장소는 번호를 붙이고, 누르면 지도가 그 핀으로 이동
-    const marker = number ? `<span class="${PLACE_NUMBER_CLASS} mr-1 align-[-2px]">${number}</span>` : '📍 ';
+    const marker = number ? `<span class="${PLACE_NUMBER_CLASS} mr-1 align-[-2px]">${number}</span>` : `${place.icon || '📍'} `; // icon: 📍 대신 쓸 이모지 (선택)
     const target = number ? ` data-place-map="${mapId}" data-place-index="${number - 1}"` : '';
     return `
         <li${target} class="bg-gray-50 dark:bg-nordic-800 rounded-lg px-3 py-2${number ? ' cursor-pointer hover:bg-blue-50 dark:hover:bg-nordic-700 transition-colors' : ''}">
@@ -142,9 +142,14 @@ function renderDayFlight(flight, inline = false) {
 const flightDeparture = (day) => day.flight.legs[0].from.time; // 바우처를 끼울 일정의 시각
 // 기념일 (data/finland.js의 SPECIAL_DAYS): 여행 Day는 제목의 'N월 N일'로 날짜를 찾음 (여행은 모두 2027년)
 const TRIP_YEAR = 2027;
-function specialOfTitle(title) {
+// '1월 16일 (토) : …' → '2027-01-16' (없으면 null)
+function dateKeyOfTitle(title) {
     const m = title.match(/(\d+)월 (\d+)일/);
-    return m ? SPECIAL_DAYS[`${TRIP_YEAR}-${pad2(Number(m[1]))}-${pad2(Number(m[2]))}`] : null;
+    return m ? `${TRIP_YEAR}-${pad2(Number(m[1]))}-${pad2(Number(m[2]))}` : null;
+}
+function specialOfTitle(title) {
+    const key = dateKeyOfTitle(title);
+    return key ? SPECIAL_DAYS[key] : null;
 }
 // 은근한 연분홍 배지 (예: 🎂 생일)
 const renderSpecialBadge = (special) => special ? ` <span class="inline-block align-middle ml-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300">${special.icon} ${special.label}</span>` : '';
@@ -442,6 +447,7 @@ function renderAirportStep(step, isLast) {
             <div class="text-2xl mb-2">${step.icon}</div>
             <h4 class="font-bold text-xs ${card.title}">${step.title}</h4>
             <p class="text-[10px] ${card.desc} mt-1">${step.desc}</p>
+            ${step.note ? `<span class="inline-block mt-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">${step.note}</span>` : ''}
         </div>`;
 }
 
@@ -460,18 +466,87 @@ function getDatesInRange(start, end) {
     return dates;
 }
 
+// 탐페레 일상 날짜 맞바꾸기 (바꾸는 동작은 app.js 12-2, 기기 동기화되는 'finlandSwaps'에 저장)
+// { '2027-01-12': '2027-01-14' } = 1/12 칸에 원래 1/14 일정을 보여 줌 (data/finland.js는 그대로 둠)
+const FINLAND_SWAP_KEY = 'finlandSwaps';
+function loadFinlandSwaps() {
+    try { return JSON.parse(localStorage.getItem(FINLAND_SWAP_KEY)) || {}; } catch (e) { return {}; }
+}
+let finlandSwaps = loadFinlandSwaps();
+const finlandSourceOf = (key) => finlandSwaps[key] || key;
+// 사이트에서 직접 추가한 일정 (추가/삭제는 app.js 12-3, 기기 동기화되는 'finlandPlans')
+// { 원래 날짜: [{ id, time, title, desc, place(TAMPERE_PLACES의 id) }] } → 날짜를 맞바꾸면 같이 옮겨 감
+const FINLAND_PLAN_KEY = 'finlandPlans';
+function loadFinlandPlans() {
+    try { return JSON.parse(localStorage.getItem(FINLAND_PLAN_KEY)) || {}; } catch (e) { return {}; }
+}
+let finlandPlans = loadFinlandPlans();
+const TAMPERE_PLACE_BY_ID = Object.fromEntries(TAMPERE_PLACES.map(place => [place.id, place]));
+const timeOrder = (time) => /^\d{1,2}:\d{2}$/.test(time) ? time.padStart(5, '0') : '99:99'; // '미정' 등은 맨 뒤
+
+// 그 날짜 칸에 보여 줄 일정 (data/finland.js 일정 + 직접 추가한 일정을 시각순으로, movedFrom: 다른 날에서 옮겨 왔으면 원래 날짜)
+function getFinlandDay(key) {
+    const source = finlandSourceOf(key);
+    const base = FINLAND_SCHEDULE[source] || {};
+    const added = (finlandPlans[source] || []).map(item => ({ ...item, added: true, source }));
+    const items = [...(base.items || []), ...added]
+        .map((item, index) => ({ item, index }))
+        .sort((a, b) => timeOrder(a.item.time).localeCompare(timeOrder(b.item.time)) || a.index - b.index)
+        .map(({ item }) => item);
+    return { ...base, items, movedFrom: source !== key ? source : null };
+}
+// 원래 날짜(source)에 보여 줄 내용이 있는지 (날짜 맞바꾸기 정리용)
+const finlandHasContent = (source) => {
+    const base = FINLAND_SCHEDULE[source];
+    return !!(base && (base.title || (base.items && base.items.length))) || !!(finlandPlans[source] && finlandPlans[source].length);
+};
+
+// 장소별 방문 횟수: 오늘 이전 날짜의 일정에 들어간 횟수 (날짜 맞바꾸기 반영)
+function placeVisitCounts(todayKey = toDateKey(new Date())) {
+    const counts = {};
+    FINLAND_WEEKS.forEach(week => getDatesInRange(week.start, week.end).forEach(date => {
+        const key = toDateKey(date);
+        if (key >= todayKey) return;
+        getFinlandDay(key).items.forEach(item => { if (item.place) counts[item.place] = (counts[item.place] || 0) + 1; });
+    }));
+    return counts;
+}
+const renderVisitChip = (count) => count
+    ? ` <span class="inline-block align-middle text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">✔ ${count}회 방문</span>`
+    : '';
+
+// 일상 탭 일정 1개: 장소(place)는 장소 목록에서 찾아 붙이고, 직접 추가한 일정에는 지우기 버튼
+function renderFinlandItem(item, visits) {
+    const place = item.place && TAMPERE_PLACE_BY_ID[item.place];
+    const view = item.added ? { ...item, title: escapeMealText(item.title), desc: item.desc ? escapeMealText(item.desc) : '' } : { ...item };
+    if (place) view.places = [...(item.places || []), { icon: place.icon, name: `${place.name}${renderVisitChip(visits[place.id])}`, desc: place.desc, map: place.map, coords: place.coords }];
+    const extra = item.added
+        ? `<button type="button" data-plan-delete="${item.source}|${escapeMealText(item.id)}" class="mt-1.5 text-[11px] font-bold text-gray-400 hover:text-red-500">✕ 이 일정 지우기</button>`
+        : '';
+    return renderTimelineItem(view, extra);
+}
+const SWAP_BUTTON = 'px-2.5 py-1 rounded-full text-xs font-bold border transition-colors';
+
 function renderFinlandDay(date, todayKey) {
     const key = toDateKey(date);
-    const day = FINLAND_SCHEDULE[key] || {};
+    const day = getFinlandDay(key);
     const items = day.items || [];
+    const visits = placeVisitCounts(todayKey);
     const isWeekend = date.getDay() === 0 || date.getDay() === 6;
     const isToday = key === todayKey;
 
     const title = day.title || (items.length ? `일정 ${items.length}개` : '<span class="font-normal text-gray-400">일정 없음</span>');
     const todayBadge = isToday ? ' <span class="ml-1 text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded">오늘</span>' : '';
+    const movedBadge = day.movedFrom ? ` <span class="ml-1 text-[10px] font-bold text-violet-700 bg-violet-100 dark:text-violet-300 dark:bg-violet-900/40 px-1.5 py-0.5 rounded">🔄 ${formatShortDate(parseDate(day.movedFrom))} 일정</span>` : '';
+    const actions = `
+        <div class="flex justify-end gap-2 mt-3">
+            ${day.movedFrom ? `<button type="button" data-swap-reset="${key}" class="${SWAP_BUTTON} border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-nordic-800">↩ 원래대로</button>` : ''}
+            <button type="button" data-plan-open="${key}" class="${SWAP_BUTTON} border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30">＋ 일정 추가</button>
+            <button type="button" data-swap-open="${key}" class="${SWAP_BUTTON} border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-900/30">🔄 다른 날과 바꾸기</button>
+        </div>`;
     const body = items.length
         ? `<div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-2 mb-2 space-y-6">
-               ${items.map(item => renderTimelineItem(item)).join('')}
+               ${items.map(item => renderFinlandItem(item, visits)).join('')}
            </div>`
         : `<p class="text-xs text-gray-400 py-2 text-center">아직 등록된 일정이 없어요.</p>`;
     const badgeClass = isWeekend
@@ -480,18 +555,86 @@ function renderFinlandDay(date, todayKey) {
 
     // 카드 안의 한 행 (행 사이는 구분선, 마지막 행은 구분선 없음)
     return `
-        <details${isToday ? ' open' : ''} class="group border-b border-gray-200 dark:border-gray-700 last:border-0">
+        <details data-date="${key}"${isToday ? ' open' : ''} class="group border-b border-gray-200 dark:border-gray-700 last:border-0">
             <summary class="flex justify-between items-center px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-gray-50 dark:hover:bg-nordic-800 transition-colors">
                 <div class="flex items-center gap-3">
                     <span class="${badgeClass} w-16 text-center text-xs font-bold py-1 rounded-md">${formatShortDate(date)}</span>
-                    <h4 class="text-sm font-bold text-gray-800 dark:text-gray-200">${title}${todayBadge}${renderSpecialBadge(SPECIAL_DAYS[key])}</h4>
+                    <h4 class="text-sm font-bold text-gray-800 dark:text-gray-200">${title}${todayBadge}${movedBadge}${renderSpecialBadge(SPECIAL_DAYS[key])}</h4>
                 </div>
                 <span class="text-gray-400 text-xs transition-transform duration-300 group-open:rotate-180">▼</span>
             </summary>
             <div class="px-4 pb-4">
                 ${body}
+                ${actions}
             </div>
         </details>`;
+}
+
+// '＋ 일정 추가' 팝업 내용: 장소 추천 목록(data/tampere_places.js, 방문 횟수 표시) + 시간/제목/메모
+const PLAN_INPUT = 'w-full min-w-0 text-base sm:text-sm p-2 bg-white dark:bg-nordic-950 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none';
+function renderPlanForm() {
+    const visits = placeVisitCounts();
+    const categories = [...new Set(TAMPERE_PLACES.map(place => place.category || '기타'))];
+    const list = TAMPERE_PLACES.length ? categories.map(category => `
+        <p data-plan-category class="mt-2 first:mt-0 mb-1 px-1 text-xs font-bold text-gray-400">${category}</p>
+        ${TAMPERE_PLACES.filter(place => (place.category || '기타') === category).map(place => `
+            <button type="button" data-plan-place="${place.id}" data-search="${escapeMealText(`${place.name} ${category} ${place.desc || ''}`.toLowerCase())}" aria-pressed="false"
+                class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-nordic-800 aria-pressed:bg-emerald-50 aria-pressed:ring-1 aria-pressed:ring-emerald-400 dark:aria-pressed:bg-emerald-900/30">
+                <span class="text-lg flex-shrink-0">${place.icon || '📍'}</span>
+                <span class="flex-1 min-w-0">
+                    <span class="block text-sm font-bold text-gray-800 dark:text-gray-100 truncate">${place.name}</span>
+                    ${place.desc ? `<span class="block text-xs text-gray-500 dark:text-gray-400 truncate">${place.desc}</span>` : ''}
+                </span>
+                ${visits[place.id] ? `<span class="flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">✔ ${visits[place.id]}회 방문</span>` : ''}
+            </button>`).join('')}`).join('')
+        : '<p class="px-1 py-3 text-sm text-gray-400 text-center">data/tampere_places.js에 장소를 넣으면 여기서 고를 수 있어요.</p>';
+
+    return `
+        <form data-plan-form class="flex flex-col gap-3">
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <p class="text-xs font-bold text-gray-500 dark:text-gray-400">📍 장소 추천에서 고르기 (선택)</p>
+                    ${TAMPERE_PLACES.length > 5 ? `<input data-plan-search type="search" placeholder="검색" class="w-28 text-base sm:text-xs px-2 py-1 bg-gray-50 dark:bg-nordic-950 border border-gray-200 dark:border-gray-700 rounded-md outline-none">` : ''}
+                </div>
+                <div class="max-h-[38vh] overflow-y-auto overscroll-contain rounded-xl border border-gray-100 dark:border-gray-800 p-1.5">${list}</div>
+            </div>
+            <input type="hidden" name="place">
+            <div class="grid grid-cols-[6.5rem_1fr] gap-2">
+                <input name="time" type="time" aria-label="시간" class="${PLAN_INPUT}">
+                <input name="title" maxlength="40" placeholder="제목 (장소를 고르면 자동)" aria-label="제목" class="${PLAN_INPUT}">
+            </div>
+            <input name="desc" maxlength="80" placeholder="메모 (선택)" aria-label="메모" class="${PLAN_INPUT}">
+            <button type="submit" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">일정 추가</button>
+        </form>`;
+}
+
+// '다른 날과 바꾸기' 팝업의 날짜 목록 (주차별, 여행 가는 날은 배지로 표시)
+function renderSwapPicker(fromKey) {
+    const trips = {};
+    TODAY_TRIPS.forEach(trip => trip.days.forEach(day => { trips[dateKeyOfTitle(day.title)] = `${trip.icon} ${trip.name}`; }));
+    trips[dateKeyOfTitle(COPENHAGEN_DAY.title)] = '🇩🇰 코펜하겐';
+    const dayTitle = (day) => day.title || (day.items && day.items.length ? `일정 ${day.items.length}개` : '');
+
+    const weeks = FINLAND_WEEKS.map(week => `
+        <p class="mt-3 first:mt-0 mb-1 px-1 text-xs font-bold text-gray-400">${week.label}</p>
+        ${getDatesInRange(week.start, week.end).map(date => {
+            const key = toDateKey(date);
+            const day = getFinlandDay(key);
+            const title = dayTitle(day);
+            const self = key === fromKey;
+            return `
+                <button type="button" ${self ? 'disabled data-swap-self' : `data-swap-to="${key}"`} class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm ${self ? 'bg-violet-50 dark:bg-violet-900/30 ring-1 ring-violet-300 dark:ring-violet-700' : 'hover:bg-gray-50 dark:hover:bg-nordic-800'}">
+                    <span class="w-16 flex-shrink-0 text-xs font-bold text-gray-500 dark:text-gray-400">${formatShortDate(date)}</span>
+                    <span class="flex-1 min-w-0 truncate ${title ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400'}">${title || '일정 없음'}${day.movedFrom ? ' <span class="text-[10px] text-violet-500">🔄</span>' : ''}</span>
+                    ${trips[key] ? `<span class="flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-nordic-800 text-gray-500 dark:text-gray-400">${trips[key]}</span>` : ''}
+                    ${self ? '<span class="flex-shrink-0 text-[10px] font-bold text-violet-600 dark:text-violet-300">이 날</span>' : ''}
+                </button>`;
+        }).join('')}`).join('');
+
+    const swapped = Object.keys(finlandSwaps).length;
+    return `
+        ${weeks}
+        ${swapped ? `<button type="button" data-swap-reset-all class="mt-4 w-full py-2 rounded-lg text-sm font-bold text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-nordic-800">↩ 바꾼 날짜 모두 원래대로 (${swapped}일)</button>` : ''}`;
 }
 
 function renderFinlandWeeks(weeks) {
@@ -1053,6 +1196,98 @@ function renderVideoSection(tab, videos, state) {
                 <button type="submit" class="row-span-2 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold">추가</button>
                 <input name="memo" maxlength="80" placeholder="메모 (선택, 예: 버러 마켓 맛집 3곳)" class="${input}">
             </form>` : ''}
+        </div>`;
+}
+
+// 11-4. 오늘의 일정 팝업 (여행 기간에 앱을 열면 하루 한 번, 동작은 app.js 2-4)
+// 오늘 날짜가 들어 있는 여행 Day를 모두 찾아 '보러 가기' 버튼과 함께 보여 줌 (하루에 두 곳이면 둘 다)
+// 순서: 출국 → 여행(헬싱키·스톡홀름·런던·북극권) → 코펜하겐 → 귀국 → 탐페레 일상
+const TODAY_TRIPS = [
+    { tabId: 'tab-helsinki', icon: '🏙️', name: '헬싱키', theme: 'blue', days: HELSINKI_DAYS },
+    { tabId: 'tab-stockholm', icon: '🇸🇪', name: '스톡홀름', theme: 'amber', days: STOCKHOLM_DAYS },
+    { tabId: 'tab-england', icon: '🇬🇧', name: '런던', theme: 'red', days: ENGLAND_DAYS },
+    { tabId: 'tab-lapland', icon: '🌌', name: '북극권', theme: 'emerald', days: LAPLAND_DAYS }
+];
+const TODAY_BUTTON = {
+    blue: 'bg-blue-600 hover:bg-blue-700',
+    amber: 'bg-amber-500 hover:bg-amber-600',
+    red: 'bg-red-600 hover:bg-red-700',
+    emerald: 'bg-emerald-600 hover:bg-emerald-700'
+};
+const JOURNEY_DEPART = FLIGHTS[0].legs[0];                         // 인천 출발 (12/31)
+const JOURNEY_ARRIVE = FLIGHTS[0].legs[FLIGHTS[0].legs.length - 1]; // 헬싱키 도착 (1/1 = 여정 1일차)
+const JOURNEY_HOME = FLIGHTS[1].legs[FLIGHTS[1].legs.length - 1];   // 인천 도착 (2/2)
+const dayTitleRest = (title) => title.split(' : ').slice(1).join(' : ') || title; // '1월 16일 (토) : 런던 시내' → '런던 시내'
+
+function getTodayPlan(dateKey = toDateKey(new Date())) {
+    if (dateKey < JOURNEY_DEPART.from.date || dateKey > JOURNEY_HOME.to.date) return null;
+    const entries = [];
+    const flightItems = (legs) => legs.map(l => ({ time: l.from.time, title: `${l.from.city} ➔ ${l.to.city} ✈️ ${l.flightNo}` }));
+
+    if (dateKey === JOURNEY_DEPART.from.date) {
+        entries.push({ tabId: 'tab-prep', icon: '🧳', name: '출국', theme: 'blue', headline: '드디어 출국하는 날이에요! ✈️',
+            label: '출국', title: '인천 ➔ 헬싱키', items: flightItems(FLIGHTS[0].legs.filter(l => l.from.date === dateKey)), button: '출발 전 탭 보기' });
+    }
+    TODAY_TRIPS.forEach(trip => {
+        const index = trip.days.findIndex(day => dateKeyOfTitle(day.title) === dateKey);
+        if (index === -1) return;
+        const day = trip.days[index];
+        entries.push({ ...trip, dayIndex: index, headline: `${trip.name} 여행 ${day.day}일차예요!`,
+            label: `${trip.name} Day ${day.day}`, title: dayTitleRest(day.title), items: day.items });
+    });
+    if (dateKeyOfTitle(COPENHAGEN_DAY.title) === dateKey) {
+        entries.push({ tabId: 'tab-return', icon: '🇩🇰', name: '코펜하겐', theme: 'blue', headline: '귀국길에 코펜하겐 들르는 날이에요!',
+            label: '코펜하겐 경유', title: dayTitleRest(COPENHAGEN_DAY.title), items: COPENHAGEN_DAY.items });
+    }
+    if (dateKey === JOURNEY_HOME.to.date) {
+        entries.push({ tabId: 'tab-return', icon: '🇰🇷', name: '귀국', theme: 'blue', headline: '집에 도착하는 날이에요! 🏠',
+            label: '귀국', title: '코펜하겐 ➔ 인천', items: [{ time: JOURNEY_HOME.to.time, title: `${JOURNEY_HOME.to.city} 도착 🇰🇷` }] });
+    }
+    const finlandDay = getFinlandDay(dateKey); // 날짜를 맞바꾼 것도 반영
+    const finland = finlandDay.title || (finlandDay.items && finlandDay.items.length) ? finlandDay : null;
+    if (finland || !entries.length) {
+        entries.push({ tabId: 'tab-finland', icon: '🌲', name: '탐페레', theme: 'blue', date: dateKey, headline: '탐페레에서 보내는 하루예요 🌲',
+            label: '탐페레 일상', title: finland ? (finland.title || `일정 ${finland.items.length}개`) : '자유 일정', items: finland?.items || [], button: '일상 탭에서 보기' });
+    }
+
+    const journeyDay = Math.round((parseDate(dateKey) - parseDate(JOURNEY_ARRIVE.to.date)) / 86400000) + 1;
+    return { dateKey, journeyDay, special: SPECIAL_DAYS[dateKey], entries };
+}
+
+function renderTodayPopup(plan) {
+    const date = parseDate(plan.dateKey);
+    const sub = [
+        plan.journeyDay >= 1 ? `전체 여정 ${plan.journeyDay}일차` : '',
+        plan.special ? `${plan.special.icon} ${plan.special.label}` : ''
+    ].filter(Boolean).join(' · ');
+    const MAX_ITEMS = 5;
+    const entry = (e, i) => {
+        const items = e.items.slice(0, MAX_ITEMS).map(item => `
+            <li class="flex justify-center gap-2 min-w-0">
+                <span class="flex-shrink-0 text-gray-400 tabular-nums">${item.time}</span>
+                <span class="min-w-0 truncate text-gray-700 dark:text-gray-200">${item.title}</span>
+            </li>`).join('');
+        const more = e.items.length > MAX_ITEMS ? `<li class="text-xs text-gray-400">외 ${e.items.length - MAX_ITEMS}개</li>` : '';
+        return `
+            <div class="text-center ${i ? 'mt-4 pt-4 border-t border-gray-100 dark:border-gray-800' : ''}">
+                <p class="text-sm font-bold text-gray-800 dark:text-gray-100 mb-2">
+                    <span class="${PLACE_THEMES[e.theme]} text-xs font-bold px-2 py-0.5 rounded-md mr-1 align-middle">${e.icon} ${e.label}</span>
+                    ${e.title}
+                </p>
+                ${e.items.length ? `<ul class="space-y-1.5 text-sm mb-3">${items}${more}</ul>`
+                    : `<p class="text-sm text-gray-400 mb-3">아직 등록된 일정이 없어요. 여유롭게 보내요!</p>`}
+                <button type="button" data-today-go="${i}" class="w-full py-2.5 rounded-xl ${TODAY_BUTTON[e.theme]} text-white text-sm font-bold">${e.button || '오늘의 일정 보러 가기'} →</button>
+            </div>`;
+    };
+    return `
+        <div class="px-5 pt-6 pb-4 text-center bg-gradient-to-b from-blue-50 to-white dark:from-nordic-800 dark:to-nordic-900">
+            <p class="text-sm font-bold text-blue-600 dark:text-blue-400">오늘은 ${date.getMonth() + 1}월 ${date.getDate()}일 (${WEEKDAYS[date.getDay()]})</p>
+            <h3 id="today-title" class="mt-1 text-xl font-extrabold text-gray-900 dark:text-white break-keep">${plan.entries[0].headline}</h3>
+            ${sub ? `<p class="mt-1 text-xs text-gray-500 dark:text-gray-400">${sub}</p>` : ''}
+        </div>
+        <div class="px-5 pb-2">
+            <p class="text-xs text-gray-400 mb-3 text-center">오늘의 일정은 다음과 같아요.</p>
+            ${plan.entries.map(entry).join('')}
         </div>`;
 }
 
