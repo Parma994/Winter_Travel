@@ -45,6 +45,8 @@ function renderPlace(place, number, mapId) {
         <li${target} class="bg-gray-50 dark:bg-nordic-800 rounded-lg px-3 py-2${number ? ' cursor-pointer hover:bg-blue-50 dark:hover:bg-nordic-700 transition-colors' : ''}">
             <p class="font-bold text-gray-700 dark:text-gray-300">${marker}${place.name}${mapLink}</p>
             ${place.desc ? `<p class="text-gray-500 dark:text-gray-400 mt-0.5">${place.desc}</p>` : ''}
+            ${place.tip ? `<p class="text-gray-500 dark:text-gray-400 mt-0.5">💡 ${place.tip}</p>` : ''}
+            ${place.warn ? `<p class="mt-1"><span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">⚠️ ${place.warn}</span></p>` : ''}
         </li>`;
 }
 
@@ -519,7 +521,7 @@ const renderVisitChip = (count) => count
 function renderFinlandItem(item, visits) {
     const place = item.place && TAMPERE_PLACE_BY_ID[item.place];
     const view = item.added ? { ...item, title: escapeMealText(item.title), desc: item.desc ? escapeMealText(item.desc) : '' } : { ...item };
-    if (place) view.places = [...(item.places || []), { icon: place.icon, name: `${place.name}${renderVisitChip(visits[place.id])}`, desc: place.desc, map: place.map, coords: place.coords }];
+    if (place) view.places = [...(item.places || []), { icon: place.icon, name: `${place.name}${renderVisitChip(visits[place.id])}`, desc: place.desc, tip: place.tip, warn: place.warn, map: place.map, coords: place.coords }];
     const extra = item.added
         ? `<button type="button" data-plan-delete="${item.source}|${escapeMealText(item.id)}" class="mt-1.5 text-[11px] font-bold text-gray-400 hover:text-red-500">✕ 이 일정 지우기</button>`
         : '';
@@ -574,20 +576,33 @@ function renderFinlandDay(date, todayKey) {
 const PLAN_INPUT = 'w-full min-w-0 text-base sm:text-sm p-2 bg-white dark:bg-nordic-950 border border-gray-200 dark:border-gray-700 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none';
 function renderPlanForm() {
     const visits = placeVisitCounts();
-    const categories = [...new Set(TAMPERE_PLACES.map(place => place.category || '기타'))];
-    const list = TAMPERE_PLACES.length ? categories.map(category => `
-        <p data-plan-category class="mt-2 first:mt-0 mb-1 px-1 text-xs font-bold text-gray-400">${category}</p>
-        ${TAMPERE_PLACES.filter(place => (place.category || '기타') === category).map(place => `
-            <button type="button" data-plan-place="${place.id}" data-search="${escapeMealText(`${place.name} ${category} ${place.desc || ''}`.toLowerCase())}" aria-pressed="false"
+    // 분류 순서는 TAMPERE_CATEGORIES대로, 거기 없는 category 값은 뒤에 그 이름 그대로 붙임
+    const used = new Set(TAMPERE_PLACES.map(place => place.category || '기타'));
+    const categories = [
+        ...TAMPERE_CATEGORIES.filter(c => used.has(c.key)),
+        ...[...used].filter(key => !TAMPERE_CATEGORIES.some(c => c.key === key)).map(key => ({ key, icon: '📍', name: key }))
+    ];
+    const list = TAMPERE_PLACES.length ? categories.map(({ key, icon, name }) => `
+        <p data-plan-category class="mt-2 first:mt-0 mb-1 px-1 text-xs font-bold text-gray-400">${icon} ${name}</p>
+        ${TAMPERE_PLACES.filter(place => (place.category || '기타') === key).map(place => `
+            <button type="button" data-plan-place="${place.id}" data-search="${escapeMealText(`${place.name} ${key} ${name} ${place.desc || ''} ${place.tip || ''} ${place.map || ''}`.toLowerCase())}" data-category="${key}" aria-pressed="false"
                 class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-left hover:bg-gray-50 dark:hover:bg-nordic-800 aria-pressed:bg-emerald-50 aria-pressed:ring-1 aria-pressed:ring-emerald-400 dark:aria-pressed:bg-emerald-900/30">
                 <span class="text-lg flex-shrink-0">${place.icon || '📍'}</span>
                 <span class="flex-1 min-w-0">
                     <span class="block text-sm font-bold text-gray-800 dark:text-gray-100 truncate">${place.name}</span>
                     ${place.desc ? `<span class="block text-xs text-gray-500 dark:text-gray-400 truncate">${place.desc}</span>` : ''}
+                    ${place.warn ? `<span class="block text-[11px] font-bold text-amber-600 dark:text-amber-400 truncate">⚠️ ${place.warn}</span>` : ''}
                 </span>
                 ${visits[place.id] ? `<span class="flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">✔ ${visits[place.id]}회 방문</span>` : ''}
             </button>`).join('')}`).join('')
         : '<p class="px-1 py-3 text-sm text-gray-400 text-center">data/tampere_places.js에 장소를 넣으면 여기서 고를 수 있어요.</p>';
+
+    // 지도 위 분류 칩: 고르면 지도 핀과 목록이 같이 걸러짐 (app.js 12-3)
+    const chips = [{ key: '', icon: '', name: '전체' }, ...categories].map(({ key, icon, name }) => `
+        <button type="button" data-plan-filter="${key}" aria-pressed="${key === ''}" aria-label="${name}" class="flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-bold border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300 aria-pressed:bg-emerald-600 aria-pressed:border-emerald-600 aria-pressed:text-white">${icon} ${key || name}</button>`).join('');
+    const mapBox = TAMPERE_PLACES.some(place => place.coords) ? `
+                <div data-plan-chips class="flex gap-1.5 overflow-x-auto hide-scrollbar mb-2">${chips}</div>
+                <div data-plan-map-box class="relative h-52 mb-2 rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700"><div id="plan-map" class="absolute inset-0 z-0"></div></div>` : '';
 
     return `
         <form data-plan-form class="flex flex-col gap-3">
@@ -596,7 +611,8 @@ function renderPlanForm() {
                     <p class="text-xs font-bold text-gray-500 dark:text-gray-400">📍 장소 추천에서 고르기 (선택)</p>
                     ${TAMPERE_PLACES.length > 5 ? `<input data-plan-search type="search" placeholder="검색" class="w-28 text-base sm:text-xs px-2 py-1 bg-gray-50 dark:bg-nordic-950 border border-gray-200 dark:border-gray-700 rounded-md outline-none">` : ''}
                 </div>
-                <div class="max-h-[38vh] overflow-y-auto overscroll-contain rounded-xl border border-gray-100 dark:border-gray-800 p-1.5">${list}</div>
+                ${mapBox}
+                <div data-plan-list class="relative max-h-[30vh] overflow-y-auto overscroll-contain rounded-xl border border-gray-100 dark:border-gray-800 p-1.5">${list}</div>
             </div>
             <input type="hidden" name="place">
             <div class="grid grid-cols-[6.5rem_1fr] gap-2">

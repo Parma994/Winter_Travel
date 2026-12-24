@@ -603,7 +603,7 @@ function initMap() {
         map.fitBounds(mainMapBounds, { padding: [30, 30] });
     }
 
-    // 핀란드 거점 숙소 지도
+    // 핀란드 거점 숙소 지도 (TAMPERE_HOME: 12-3 일정 추가 지도에서도 씀)
     const mapTampereEl = document.getElementById('map-tampere');
     if (mapTampereEl && !mapTampere) {
         mapTampere = L.map('map-tampere', { zoomControl: false });
@@ -613,10 +613,9 @@ function initMap() {
             attribution: '&copy; OpenStreetMap'
         }).addTo(mapTampere);
         
-        const airbnbLocation = [61.4968, 23.7675];
-        mapTampere.setView(airbnbLocation, 15);
+        mapTampere.setView(TAMPERE_HOME, 15);
         
-        L.marker(airbnbLocation, {
+        L.marker(TAMPERE_HOME, {
             icon: L.divIcon({
                 html: `<div style="font-size: 26px; text-shadow: 0px 2px 4px rgba(0,0,0,0.5);">🏠</div>`,
                 className: 'bg-transparent border-0',
@@ -648,6 +647,7 @@ function initMap() {
         stayMaps[stay.mapId] = stayMap;
     });
 }
+const TAMPERE_HOME = [61.4968, 23.7675]; // 탐페레 숙소 위치
 setTimeout(initMap, 100);
 
 // 일정 장소 지도 (render.js의 PLACE_MAPS, 화면에 보이는 것만 만들고 이미 있으면 크기만 새로고침)
@@ -1747,11 +1747,107 @@ function openPlanForm(key) {
     document.getElementById('plan-body').innerHTML = renderPlanForm();
     planModal.hidden = false;
     document.body.style.overflow = 'hidden';
+    initPlanMap();
 }
 function closePlanForm() {
     if (planModal.hidden) return;
+    removePlanMap();
     planModal.hidden = true;
     document.body.style.overflow = '';
+}
+
+// 팝업 지도: 핀을 누르면 목록에서 그 장소가 골라지고, 목록에서 고르면 지도가 그 핀으로 이동
+let planMap = null;
+let planMarkers = {}; // 장소 id → 핀
+let planVisits = {}; // 장소 id → 지금까지 방문 횟수 (핀 모서리 숫자)
+function removePlanMap() {
+    if (planMap) planMap.remove();
+    planMap = null;
+    planMarkers = {};
+}
+function planPinIcon(place, picked) {
+    const size = picked ? 36 : 26;
+    const visits = planVisits[place.id];
+    return L.divIcon({
+        html: `<span class="flex items-center justify-center w-full h-full rounded-full bg-white shadow ${picked ? 'text-xl ring-4 ring-emerald-500' : 'text-sm ring-1 ring-gray-300'}">${place.icon || '📍'}</span>${visits ? `<span class="absolute -top-1.5 -right-1.5 min-w-[1rem] h-4 px-1 flex items-center justify-center rounded-full bg-emerald-600 text-white text-[10px] font-bold">${visits}</span>` : ''}`,
+        className: 'bg-transparent border-0',
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2]
+    });
+}
+function initPlanMap() {
+    removePlanMap();
+    const el = document.getElementById('plan-map');
+    if (!el) return;
+    if (typeof L === 'undefined') { el.parentElement.style.display = 'none'; return; } // 지도를 못 불러오면 목록만
+    planMap = L.map(el, { scrollWheelZoom: false }).setView(TAMPERE_HOME, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        crossOrigin: true, // 서비스 워커 타일 저장용
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(planMap);
+    L.marker(TAMPERE_HOME, {
+        icon: L.divIcon({ html: '<div style="font-size: 22px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">🏠</div>', className: 'bg-transparent border-0', iconSize: [26, 26], iconAnchor: [13, 13] }),
+        interactive: false, keyboard: false, zIndexOffset: 500
+    }).addTo(planMap);
+    planVisits = placeVisitCounts();
+    TAMPERE_PLACES.filter(place => place.coords).forEach(place => {
+        planMarkers[place.id] = L.marker(place.coords, { icon: planPinIcon(place, false), title: place.name })
+            .on('click', () => pickPlanPlace(place.id, true))
+            .addTo(planMap);
+    });
+}
+
+// 장소 고르기 (이미 고른 장소면 취소), fromMap: 지도 핀을 눌렀으면 목록도 그 장소로 스크롤
+function pickPlanPlace(id, fromMap) {
+    const form = planModal.querySelector('[data-plan-form]');
+    const before = form.elements.place.value;
+    const picked = before !== id;
+    planModal.querySelectorAll('[data-plan-place]').forEach(b => b.setAttribute('aria-pressed', String(picked && b.dataset.planPlace === id)));
+    form.elements.place.value = picked ? id : '';
+    const title = form.elements.title;
+    if (!title.value.trim() || title.value === planAutoTitle) {
+        planAutoTitle = picked ? TAMPERE_PLACE_BY_ID[id].name : '';
+        title.value = planAutoTitle;
+    }
+
+    const last = planMarkers[before];
+    if (last) last.unbindTooltip().setIcon(planPinIcon(TAMPERE_PLACE_BY_ID[before], false)).setZIndexOffset(0);
+    const marker = planMarkers[id];
+    if (picked && marker) {
+        marker.setIcon(planPinIcon(TAMPERE_PLACE_BY_ID[id], true)).setZIndexOffset(1000)
+            .bindTooltip(TAMPERE_PLACE_BY_ID[id].name + (planVisits[id] ? ` · ${planVisits[id]}회 방문` : ''), { permanent: true, direction: 'top', offset: [0, -18] });
+        planMap.setView(marker.getLatLng(), fromMap ? planMap.getZoom() : Math.max(planMap.getZoom(), 14));
+    }
+    if (picked && fromMap) {
+        const list = planModal.querySelector('[data-plan-list]');
+        const row = list.querySelector(`[data-plan-place="${id}"]`);
+        list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+    }
+}
+
+// 분류 칩 + 검색어로 목록과 지도 핀을 같이 거르기 (moveMap: 남은 핀이 다 보이게 지도 이동)
+function filterPlanPlaces(moveMap) {
+    const search = planModal.querySelector('[data-plan-search]');
+    const word = search ? search.value.trim().toLowerCase() : '';
+    const chip = planModal.querySelector('[data-plan-filter][aria-pressed="true"]');
+    const category = chip ? chip.dataset.planFilter : '';
+    const shown = [];
+    planModal.querySelectorAll('[data-plan-place]').forEach(b => {
+        const visible = (!word || b.dataset.search.includes(word)) && (!category || b.dataset.category === category);
+        b.style.display = visible ? '' : 'none';
+        const marker = planMarkers[b.dataset.planPlace];
+        if (!marker) return;
+        if (visible) { marker.addTo(planMap); shown.push(marker.getLatLng()); } else marker.remove();
+    });
+    planModal.querySelectorAll('[data-plan-category]').forEach(label => {
+        let next = label.nextElementSibling, visible = false;
+        while (next && next.matches('[data-plan-place]')) { if (next.style.display !== 'none') visible = true; next = next.nextElementSibling; }
+        label.style.display = visible ? '' : 'none';
+    });
+    if (!moveMap || !planMap) return;
+    if (!word && !category) planMap.setView(TAMPERE_HOME, 13); // 전체는 외곽까지 넣으면 너무 작아져서 도심 중심으로
+    else if (shown.length) planMap.fitBounds(L.latLngBounds(shown), { padding: [24, 24], maxZoom: 15 });
 }
 
 document.addEventListener('click', (e) => {
@@ -1770,30 +1866,20 @@ document.addEventListener('click', (e) => {
 
 planModal.addEventListener('click', (e) => {
     const placeButton = e.target.closest('[data-plan-place]');
+    const chip = e.target.closest('[data-plan-filter]');
     if (placeButton) {
-        const form = planModal.querySelector('[data-plan-form]');
-        const picked = placeButton.getAttribute('aria-pressed') !== 'true';
-        planModal.querySelectorAll('[data-plan-place]').forEach(b => b.setAttribute('aria-pressed', String(picked && b === placeButton)));
-        form.elements.place.value = picked ? placeButton.dataset.planPlace : '';
-        const title = form.elements.title;
-        if (!title.value.trim() || title.value === planAutoTitle) {
-            planAutoTitle = picked ? TAMPERE_PLACE_BY_ID[placeButton.dataset.planPlace].name : '';
-            title.value = planAutoTitle;
-        }
+        pickPlanPlace(placeButton.dataset.planPlace, false);
+    } else if (chip) {
+        planModal.querySelectorAll('[data-plan-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === chip)));
+        filterPlanPlaces(true);
+        planModal.querySelector('[data-plan-list]').scrollTop = 0;
     } else if (e.target.closest('[data-plan-close]')) {
         closePlanForm();
     }
 });
 // 장소가 많을 때 검색 (이름·묶음·설명)
 planModal.addEventListener('input', (e) => {
-    if (!e.target.matches('[data-plan-search]')) return;
-    const word = e.target.value.trim().toLowerCase();
-    planModal.querySelectorAll('[data-plan-place]').forEach(b => { b.style.display = !word || b.dataset.search.includes(word) ? '' : 'none'; });
-    planModal.querySelectorAll('[data-plan-category]').forEach(label => {
-        let next = label.nextElementSibling, visible = false;
-        while (next && next.matches('[data-plan-place]')) { if (next.style.display !== 'none') visible = true; next = next.nextElementSibling; }
-        label.style.display = visible ? '' : 'none';
-    });
+    if (e.target.matches('[data-plan-search]')) filterPlanPlaces(true);
 });
 planModal.addEventListener('submit', (e) => {
     e.preventDefault();

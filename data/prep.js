@@ -39,8 +39,8 @@ const PREP_ROADMAP = [
 // note: 카드 아래 작은 주황 표시 (선택, 예: 아직 못 정한 저녁 후보 → 정해지면 안 가는 쪽은 지우기)
 const AIRPORT_STEPS = [
     { icon: '🚄', title: '목포역 출발', desc: '15:39 KTX' },
-    { icon: '🔄', title: '용산역 도착', desc: '18:16 공항철도', note: '🍽️ 저녁 후보' },
-    { icon: '🧳', title: '인천공항 T2', desc: '19:40 도착' },
-    { icon: '🛂', title: '수속 & 식사', desc: '19:45 ~ 22:30', note: '🍽️ 저녁 후보' },
+    { icon: '🍽️', title: '용산역 & 저녁', desc: '18:16 도착 · 19:20 출발' },
+    { icon: '🧳', title: '인천공항 T2', desc: '20:40 도착' },
+    { icon: '🛂', title: '출국 수속', desc: '20:45 ~ 22:30'},
     { icon: '🛫', title: '탑승 & 이륙', desc: `${OUTBOUND_FIRST.from.time} ${OUTBOUND_FIRST.flightNo}`, highlight: true }
 ];
