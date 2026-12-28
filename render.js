@@ -1321,7 +1321,7 @@ function renderTodayPopup(plan) {
         const items = e.items.slice(0, MAX_ITEMS).map(item => `
             <li class="flex justify-center gap-2 min-w-0">
                 <span class="flex-shrink-0 text-gray-400 tabular-nums">${item.time}</span>
-                <span class="min-w-0 truncate text-gray-700 dark:text-gray-200">${item.title}</span>
+                <span class="min-w-0 truncate text-gray-700 dark:text-gray-200">${item.added ? escapeMealText(item.title) : item.title}</span>
             </li>`).join('');
         const more = e.items.length > MAX_ITEMS ? `<li class="text-xs text-gray-400">외 ${e.items.length - MAX_ITEMS}개</li>` : '';
         return `

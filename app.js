@@ -144,7 +144,7 @@ document.addEventListener('click', (e) => {
 // - 같은 항목을 두 기기에서 고치면 나중에 고친 쪽이 이김 (항목별 updatedAt 비교)
 // - 비밀번호는 가계부와 같은 'expenseKey' (없으면 동기화 안 함) / 다크 모드 등 기기별 설정과 임시 저장본은 올리지 않음
 const SHEET_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8aKRlruKIgUlRWpEAAOzLqog6Sm3ZulxbnqNLU6byGMBd3k4ec0tz6pZqdFvldA8k/exec";
-const SYNC_SKIP = (key) => ['theme', 'expenseKey', 'expenseScriptVersion', 'rateHistory', 'todayPopupSeen'].includes(key)
+const SYNC_SKIP = (key) => ['theme', 'expenseKey', 'expenseScriptVersion', 'rateHistory', 'todayPopupSeen', 'pushDevice'].includes(key)
     || key.startsWith('snapshot:') || key.startsWith('sync:');
 const SYNC_META = 'sync:meta';       // { key: 이 기기 값이 바뀐(또는 시트에서 받은) 시각 }
 const SYNC_PENDING = 'sync:pending'; // 아직 시트에 못 올린 key 목록
@@ -2303,4 +2303,89 @@ setInterval(checkDayChange, 60000);
 // 15. 서비스 워커 등록 (오프라인에서도 화면이 열리도록, sw.js 참고 / file://로 열면 동작하지 않음)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(error => console.warn('서비스 워커 등록 실패:', error));
+    // 앱이 켜져 있을 때 아침 알림을 누르면 오늘 일정 팝업
+    navigator.serviceWorker.addEventListener('message', (e) => {
+        if (e.data === 'show-today' && !document.querySelector('[id$="-modal"]:not([hidden]):not(#today-modal)')) {
+            openTodayPopup(todayPreview || toDateKey(new Date()));
+        }
+    });
 }
+
+// 16. 아침 알림 켜기/끄기 (☁️ 말풍선 안의 버튼)
+// 이 기기의 알림 주소를 'push:기기번호'로 저장 → 다른 기록처럼 시트에 올라가고, 매일 아침 GitHub Actions(scripts/daily-push.js)가 읽어서 보냄
+// 아이폰은 홈 화면에 추가한 앱에서만 됨 (iOS 16.4 이상), 허용 창은 버튼을 눌렀을 때만 띄울 수 있음
+const PUSH_PUBLIC_KEY = 'BMP39oHXgZfq6hee0yUhHP48aAbN9AvkBamossKhbUHba2jRnmnMxvYYd5JHw9L4wvn1-CgFE9Jej2X409iCwcc'; // 짝이 되는 비밀 키는 GitHub Secrets의 VAPID_PRIVATE_KEY
+const pushButton = document.getElementById('push-toggle');
+const pushSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol.startsWith('http');
+let pushBusy = false;
+let pushError = '';
+
+// 기기번호: 알림을 처음 켤 때 만듦 (이 기기에만 저장)
+function pushKey(create) {
+    let id = localStorage.getItem('pushDevice');
+    if (!id && create) { id = Date.now().toString(36); localStorage.setItem('pushDevice', id); }
+    return id ? `push:${id}` : null;
+}
+const pushIsOn = () => pushSupported && Notification.permission === 'granted' && !!pushKey() && !!localStorage.getItem(pushKey());
+
+function updatePushStatus() {
+    const on = pushIsOn();
+    let hasPassword = false;
+    try { hasPassword = !!localStorage.getItem('expenseKey'); } catch (e) {}
+    const blocked = pushSupported && Notification.permission === 'denied';
+    const [title, detail] =
+        !pushSupported ? ['🔕 아침 알림', '이 화면에서는 알림을 켤 수 없어요. 아이폰은 홈 화면에 추가한 앱에서 켜 주세요. (iOS 16.4 이상)']
+        : blocked ? ['🔕 아침 알림 차단됨', '휴대폰 설정 → 알림에서 이 앱의 알림을 허용해 주세요.']
+        : on ? ['🔔 아침 알림 켜짐', '여행 중 매일 아침 8시쯤 오늘이 어떤 날인지 알려드려요.']
+        : !hasPassword ? ['🔕 아침 알림', '가계부 탭에서 비밀번호를 먼저 넣어 주세요.']
+        : ['🔕 아침 알림 꺼짐', '켜면 여행 중 매일 아침 8시쯤 오늘이 어떤 날인지 알려드려요.'];
+    document.getElementById('push-status').textContent = title;
+    document.getElementById('push-detail').textContent = pushError || detail;
+    pushButton.hidden = !pushSupported || blocked || (!hasPassword && !on);
+    pushButton.disabled = pushBusy;
+    pushButton.textContent = pushBusy ? '처리 중…' : on ? '알림 끄기' : '아침 알림 켜기';
+}
+
+// 알림 주소를 받아서 저장 (이미 저장한 것과 같으면 그대로)
+async function savePushSubscription() {
+    const registration = await navigator.serviceWorker.ready;
+    const subscription = await registration.pushManager.getSubscription()
+        || await registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: Uint8Array.from(atob(PUSH_PUBLIC_KEY.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
+        });
+    const key = pushKey(true);
+    const value = JSON.stringify(subscription);
+    if (localStorage.getItem(key) === value) return;
+    localStorage.setItem(key, value);
+    localChanged(key);
+}
+
+pushButton.addEventListener('click', async () => {
+    if (pushBusy) return;
+    pushBusy = true;
+    pushError = '';
+    try {
+        if (pushIsOn()) {
+            const key = pushKey();
+            localStorage.removeItem(key); // 시트에서도 지워짐 → 더는 안 보냄
+            localChanged(key);
+            updatePushStatus();
+            const subscription = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+            if (subscription) await subscription.unsubscribe();
+        } else if (await Notification.requestPermission() === 'granted') {
+            updatePushStatus();
+            await savePushSubscription();
+        }
+    } catch (error) {
+        console.warn('알림 설정 실패:', error);
+        pushError = '알림을 설정하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+    } finally {
+        pushBusy = false;
+        updatePushStatus();
+    }
+});
+syncButton.addEventListener('click', updatePushStatus); // 말풍선을 열 때마다 최신 상태로
+updatePushStatus();
+// 휴대폰이 알림 주소를 바꾸는 일이 있어서, 켜 둔 기기는 앱을 열 때마다 확인
+if (pushIsOn()) savePushSubscription().catch(error => console.warn('알림 주소 확인 실패:', error));

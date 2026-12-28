@@ -131,6 +131,28 @@ async function cacheFirst(request, cacheName, maxEntries) {
     return response;
 }
 
+// 4. 아침 알림 (보내는 쪽은 scripts/daily-push.js, 켜고 끄는 버튼은 app.js 16번)
+self.addEventListener('push', (event) => {
+    let message = {};
+    try { message = event.data.json(); } catch (error) {}
+    event.waitUntil(self.registration.showNotification(message.title || '오늘의 일정', {
+        body: message.body || '앱을 열어 오늘 일정을 확인해 보세요.',
+        icon: './icons/icon-192.png',
+        tag: 'today' // 어제 알림이 남아 있으면 새 알림으로 바꿈
+    }));
+});
+
+// 알림을 누르면 앱을 열고 오늘 일정 팝업을 띄움 (새로 열리면 앱이 알아서 띄움)
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    event.waitUntil((async () => {
+        const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        if (!windows.length) return self.clients.openWindow('./');
+        windows[0].postMessage('show-today');
+        return windows[0].focus();
+    })());
+});
+
 // 오래 저장된 것부터 지워서 maxEntries개 유지
 async function trimCache(cache, maxEntries) {
     const keys = await cache.keys();
