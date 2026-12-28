@@ -68,7 +68,7 @@ const BUDGET_PLAN = [
     {
         icon: '🆘', title: '기타 및 비상금',
         items: [
-            { label: '영국 전자여행허가 (UK ETA)', amount: 10, currency: 'GBP' },
+            { label: '영국 전자여행허가 (UK ETA)', amount: 20, currency: 'GBP' },
             { label: '유럽 통합 데이터 eSIM (30일)', amount: 26 },
             { label: '기념품 및 돌발 상황 여유 자금', amount: 400 }
         ]

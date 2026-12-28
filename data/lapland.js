@@ -37,7 +37,7 @@ const LAPLAND_DAYS = [
         day: 1,
         title: '1월 25일 (월) : 탐페레 ➔ 로바니에미',
         items: [
-            { time: '02:37', tone: 'blue', title: '탐페레 ➔ 로바니에미 야간 기차 🚄', desc: '1월 24일(일) 밤에 탐페레역으로. 침대칸에서 자고 아침에 도착 (약 8시간 20분, 예약 완료)' },
+            { time: '02:37', leave: true, tone: 'blue', title: '탐페레 ➔ 로바니에미 야간 기차 🚄', desc: '1월 24일(일) 밤에 탐페레역으로. 침대칸에서 자고 아침에 도착 (약 8시간 20분, 예약 완료)' },
             { time: '10:58', tone: 'blue', title: '로바니에미 도착 🎅', desc: '역에서 잠시 시내로 이동.' },
             { time: '11:30', tone: 'gray', title: '시내 탐방하다가 맥도날드에서 점심', desc: '세계 최북단에 위치했던 맥도날드에서 점심을 먹으며 오로라 예보도 확인.' },
             { time: '13:00', tone: 'green', title: '산타클로스 마을 🎅', desc: '북극선 위에 있는 산타 마을. 엽서나 기념품 구입 가능.',
@@ -130,7 +130,8 @@ const LAPLAND_DAYS = [
             { time: '11:30', tone: 'gray', title: '트롬쇠 공항 도착', desc: '체크인 및 보안검색 후 점심 해결' },
             { time: TROMSO_OUT.from.time, tone: 'blue', title: '헬싱키행 출발 ✈️', desc: '트롬쇠 → 헬싱키, 약 1시간 50분 (도착은 핀란드 시각)' },
             { time: TROMSO_OUT.to.time, tone: 'blue', title: '헬싱키 공항 도착 🇫🇮', desc: '핀란드 시각' },
-            { time: '17:00', tone: 'blue', title: '헬싱키 공항 ➔ 탐페레 기차 🏠', desc: '공항역에서 통근열차(I 또는 P)로 티쿠릴라 → 장거리 열차로 탐페레, 약 2시간. 예약 후 시각 수정' }
+            { time: '17:00', tone: 'blue', title: '헬싱키 공항 ➔ 탐페레 기차 🚄', desc: '공항역에서 통근열차(I 또는 P)로 티쿠릴라 → 장거리 열차로 탐페레, 약 2시간. 예약 후 시각 수정' },
+            { time: '19:00', home: '예상 시각', tone: 'blue', title: '탐페레 복귀 🏠', desc: '기차 약 2시간 기준 예상 시각. 기차 예약 후 수정' }
         ],
         flight: LAPLAND_FLIGHTS[1] // 출발 일정 바로 밑에 바우처
     }

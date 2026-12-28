@@ -437,10 +437,9 @@ document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - videosLoadedAt > 60000) loadVideos();
 });
 
-// 2-4. 오늘의 일정 팝업: 여행 기간(출국일 ~ 귀국일)에 앱을 열면 하루 한 번 (내용은 render.js 11-4)
-// 주소 끝에 ?today=2027-01-16 을 붙이면 그날 팝업을 미리 볼 수 있음 (본 기록은 남기지 않음)
+// 2-4. 오늘의 일정 팝업: 여행 기간(출국일 ~ 귀국일)에 앱을 새로 열 때마다 (내용은 render.js 11-4)
+// 주소 끝에 ?today=2027-01-16 을 붙이면 그날 팝업을 미리 볼 수 있음
 const todayModal = document.getElementById('today-modal');
-const TODAY_SEEN_KEY = 'todayPopupSeen'; // 이 기기에서 팝업을 띄운 날짜 (동기화 안 함)
 const todayParam = new URLSearchParams(location.search).get('today');
 const todayPreview = /^\d{4}-\d{2}-\d{2}$/.test(todayParam || '') ? todayParam : null;
 let todayPlan = null;
@@ -482,6 +481,11 @@ function goToTodayEntry(entry) {
         if (target) window.scrollTo({ top: window.scrollY + target.getBoundingClientRect().top - 90, behavior: 'smooth' });
     }, 120);
 }
+// 일상 탭 여행 날의 '~ 여행을 떠나요 →' 줄 (render.js getFinlandTrip)
+document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-trip-go]');
+    if (go) goToTodayEntry(getFinlandTrip(go.dataset.tripGo));
+});
 todayModal.addEventListener('click', (e) => {
     const go = e.target.closest('[data-today-go]');
     if (go) goToTodayEntry(todayPlan.entries[Number(go.dataset.todayGo)]);
@@ -489,15 +493,11 @@ todayModal.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTodayPopup(); });
 
-// 오늘 아직 안 띄웠으면 띄움 (앱을 켠 채로 날짜가 바뀐 뒤 다시 볼 때도)
-function showTodayPopupOnce() {
-    const key = todayPreview || toDateKey(new Date());
-    if (!todayPreview && localStorage.getItem(TODAY_SEEN_KEY) === key) return;
-    if (!todayModal.hidden || !instaModal.hidden) return;
-    if (openTodayPopup(key) && !todayPreview) localStorage.setItem(TODAY_SEEN_KEY, key);
-}
-window.addEventListener('load', () => setTimeout(showTodayPopupOnce, 400));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') showTodayPopupOnce(); });
+// 앱을 새로 열 때마다 띄움 (다른 앱에 갔다가 돌아올 때는 안 띄움)
+window.addEventListener('load', () => setTimeout(() => {
+    if (document.querySelector('[id$="-modal"]:not([hidden])')) return; // 그사이 다른 창을 열었으면 방해하지 않음
+    openTodayPopup(todayPreview || toDateKey(new Date())); // 여행 기간이 아니면 안 띄움
+}, 400));
 
 // 오른쪽 위 백업 버튼 아이콘 + 말풍선 내용 (상태가 바뀔 때마다 호출)
 const syncAgo = (ms) => {
@@ -1101,6 +1101,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const today = toDateKey(new Date());
     const dateInput = document.getElementById('exp-date');
     if (dateInput) dateInput.value = today;
+    // 날짜가 바뀌면 새 날짜로 (직접 고른 날짜는 그대로 둠)
+    document.addEventListener('daychanged', (e) => {
+        if (dateInput && dateInput.value === e.detail.from) dateInput.value = e.detail.to;
+    });
 
     // [핵심 1] 화면 렌더링 함수 (renderExpenses)
     function renderExpenses() {
@@ -2227,6 +2231,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (current && !findMeal(current.name)) current = null;
         if (!spinning) render();
     });
+    // 날짜가 바뀌면 달력도 오늘로 (다른 날을 골라 보고 있었으면 그대로 둠)
+    document.addEventListener('daychanged', (e) => {
+        if (selectedDay === e.detail.from) {
+            selectedDay = e.detail.to;
+            calMonth = new Date(parseDate(selectedDay).getFullYear(), parseDate(selectedDay).getMonth(), 1);
+        }
+        if (!spinning) render();
+    });
     render();
 });
 
@@ -2243,6 +2255,50 @@ window.addEventListener('online', () => {
     if (window.refreshExpenses) window.refreshExpenses();
 });
 updateOnlineStatus();
+
+// 14-1. 오래된 실시간 정보 자동 새로고침: 받은 지 minutes분이 지났으면 다시 받아 옴
+// 앱으로 돌아왔을 때 + 켜 둔 동안 1분마다 확인 (화면이 꺼져 있거나 오프라인이면 쉬고, 실패하면 다음 확인 때 다시 시도)
+// onlyOnReturn: 켜 둔 동안에는 건너뛰고 앱으로 돌아왔을 때만 (가계부는 보는 중에 목록이 바뀌지 않게)
+const LIVE_DATA = [
+    { key: 'weather', minutes: 15, load: fetchTampereWeather }, // Open-Meteo가 15분마다 갱신
+    { key: 'exchange', minutes: 60, load: fetchExchangeRateAndCalculate }, // 하루 한 번 갱신
+    { key: 'expenses', minutes: 5, load: () => window.refreshExpenses && window.refreshExpenses(), onlyOnReturn: true }
+];
+function refreshStaleData(returned) {
+    if (document.visibilityState !== 'visible' || !navigator.onLine) return;
+    LIVE_DATA.forEach(({ key, minutes, load, onlyOnReturn }) => {
+        const saved = loadSnapshot(key);
+        if (onlyOnReturn && (!returned || !saved)) return;
+        if (!saved || Date.now() - saved.savedAt >= minutes * 60000) load();
+    });
+}
+document.addEventListener('visibilitychange', () => {
+    updateTampereTime(); // 화면이 꺼진 동안 멈춰 있던 시계도 바로 맞춤
+    refreshStaleData(true);
+});
+setInterval(() => refreshStaleData(false), 60000);
+
+// 14-2. 앱을 켜 둔 채 날짜가 바뀌면 '오늘' 표시를 새 날짜로 (앱으로 돌아왔을 때 + 1분마다 확인)
+// 가계부 날짜 칸과 식사 달력은 각자 'daychanged'를 받아서 바꿈
+let shownDay = toDateKey(new Date());
+function checkDayChange() {
+    const to = toDateKey(new Date());
+    if (document.visibilityState !== 'visible' || to === shownDay) return;
+    const from = shownDay;
+    shownDay = to;
+    renderTampereLife();
+    refreshFinlandDays(allFinlandKeys());
+    const card = document.querySelector(`#finland-weeks details[data-date="${to}"]`);
+    if (card) { // 오늘 카드가 있는 주차로 옮기고 펼침 (앱을 새로 열었을 때와 같게)
+        const panel = card.closest('.week-panel');
+        if (panel.hidden) document.querySelector(`.week-tab[data-week="${panel.dataset.week}"]`).click();
+        card.open = true;
+    }
+    fetchExchangeRateAndCalculate(); // 환율 배너의 여행지 통화도 날짜에 따라 바뀜
+    document.dispatchEvent(new CustomEvent('daychanged', { detail: { from, to } }));
+}
+document.addEventListener('visibilitychange', checkDayChange);
+setInterval(checkDayChange, 60000);
 
 // 15. 서비스 워커 등록 (오프라인에서도 화면이 열리도록, sw.js 참고 / file://로 열면 동작하지 않음)
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

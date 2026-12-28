@@ -10,7 +10,7 @@ const STOCKHOLM_DAYS = [
         day: 1,
         title: '1월 6일 (수) : 탐페레 ➔ 투르쿠 ➔ 야간 페리',
         items: [
-            { time: '18:10', tone: 'blue', title: '탐페레 ➔ 투르쿠 기차 🚄', desc: '약 1시간 50분. 투르쿠 항구역(Turku satama)까지 가는 열차면 바로 터미널 앞 도착.' },
+            { time: '18:10', leave: true, tone: 'blue', title: '탐페레 ➔ 투르쿠 기차 🚄', desc: '약 1시간 50분. 투르쿠 항구역(Turku satama)까지 가는 열차면 바로 터미널 앞 도착.' },
             { time: '20:10', tone: 'gray', title: '투르쿠 항구 체크인', desc: '바로 앞이라지만 35분 마감이니 서두를 것.' },
             { time: '20:55', tone: 'blue', title: '스톡홀름행 야간 페리 출발 ⛴️', desc: '선실에서 1박. 선내 뷔페, 면세점 구경 후 휴식' }
         ],
@@ -92,7 +92,7 @@ const STOCKHOLM_DAYS = [
             { time: '10:00', tone: 'green', title: '투르쿠 성(Turun linna) 관람', desc: '10시 개장. 입장료는 €9. 관람에 1~2시간 소요된다고 한다.' },
             { time: '12:00', tone: 'gray', title: '투르쿠 시내로 이동', desc: '1번 버스 혹은 체력이 남았다면 도보로 시내로 복귀. 투르쿠 역 근처 레스토랑에서 점심.' },
             { time: '14:05', tone: 'blue', title: '투르쿠 ➔ 탐페레 기차 🚄', desc: '투르쿠역에서 약 1시간 40분' },
-            { time: '15:47', tone: 'blue', title: '탐페레 복귀 🏠', desc: '주말은 탐페레에서 휴식' }
+            { time: '15:47', home: true, tone: 'blue', title: '탐페레 복귀 🏠', desc: '주말은 탐페레에서 휴식' }
         ]
     }
 ];

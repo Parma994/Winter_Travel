@@ -38,7 +38,7 @@ const ENGLAND_DAYS = [
         day: 1,
         title: '1월 15일 (금) : 탐페레 ➔ 헬싱키 공항 ➔ 런던',
         items: [
-            { time: '19:00', tone: 'blue', title: '탐페레 ➔ 헬싱키 공항 기차 🚄', desc: '공항까지 바로 가는 열차는 없어 티쿠릴라(Tikkurila)에서 공항행 통근열차(I 또는 P)로 환승, 약 2시간. 예약 후 시각 수정' },
+            { time: '19:00', leave: true, tone: 'blue', title: '탐페레 ➔ 헬싱키 공항 기차 🚄', desc: '공항까지 바로 가는 열차는 없어 티쿠릴라(Tikkurila)에서 공항행 통근열차(I 또는 P)로 환승, 약 2시간. 예약 후 시각 수정' },
             { time: '21:40', tone: 'gray', title: '헬싱키 공항 도착', desc: '라이언에어는 온라인 체크인 필수 (탑승권은 앱에). 무료 가방은 좌석 밑에 들어가는 40×30×20cm 하나뿐이니 크기 확인' },
             { time: LONDON_OUT.from.time, tone: 'blue', title: `런던행 출발 ✈️ ${LONDON_OUT.flightNo}`, desc: '헬싱키 반타 → 런던 스탠스테드, 약 3시간 10분 (도착은 영국 시각)' }
         ],
@@ -129,7 +129,8 @@ const ENGLAND_DAYS = [
             { time: '13:20', tone: 'gray', title: '런던 스탠스테드 공항 도착', desc: '라이언에어 탑승권 확인. 남은 파운드는 공항에서 정리' },
             { time: LONDON_BACK.from.time, tone: 'blue', title: `헬싱키행 출발 ✈️ ${LONDON_BACK.flightNo}`, desc: '런던 스탠스테드 → 헬싱키 반타, 약 2시간 50분 (도착은 핀란드 시각)' },
             { time: LONDON_BACK.to.time, tone: 'blue', title: '헬싱키 공항 도착 🇫🇮', desc: '핀란드 시각. 부친 짐이 없으니 바로 공항역으로' },
-            { time: '20:30', tone: 'blue', title: '헬싱키 공항 ➔ 탐페레 기차 🏠', desc: '공항역에서 통근열차(I 또는 P)로 티쿠릴라 → 장거리 열차로 탐페레, 약 2시간. 예약 후 시각 수정' }
+            { time: '20:30', tone: 'blue', title: '헬싱키 공항 ➔ 탐페레 기차 🚄', desc: '공항역에서 통근열차(I 또는 P)로 티쿠릴라 → 장거리 열차로 탐페레, 약 2시간. 예약 후 시각 수정' },
+            { time: '22:30', home: '예상 시각', tone: 'blue', title: '탐페레 복귀 🏠', desc: '기차 약 2시간 기준 예상 시각. 기차 예약 후 수정' }
         ],
         flight: ENGLAND_FLIGHTS[1] // 출발 일정 바로 밑에 바우처
     }

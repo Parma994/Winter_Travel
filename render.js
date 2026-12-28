@@ -529,22 +529,60 @@ function renderFinlandItem(item, visits) {
 }
 const SWAP_BUTTON = 'px-2.5 py-1 rounded-full text-xs font-bold border transition-colors';
 
+// 외부 여행 날이면 그날 정보 (여행 탭의 Day 날짜 기준, 고정이라 다른 날과 바꿀 수 없음)
+// item: 일정 줄에 한 줄로 들어가는 문장 (누르면 그 여행 페이지로, 동작은 app.js 2-4)
+// 첫날 시각은 여행 일정에서 leave: true가 붙은 항목, 마지막 날은 home이 붙은 '탐페레 복귀' 항목 (home: true 또는 '예상 시각' 같은 메모)
+// canPlan: 떠나기 전이나 돌아온 뒤에 탐페레에 있는 날 → '＋ 일정 추가'를 남김
+function getFinlandTrip(key) {
+    const link = (text) => `<button type="button" data-trip-go="${key}" class="text-left text-blue-600 dark:text-blue-400 hover:underline">${text} →</button>`;
+    // 받침에 맞춰 '로/으로' (런던으로, 코펜하겐으로)
+    const toward = (name) => { const last = (name.charCodeAt(name.length - 1) - 0xAC00) % 28; return `${name}${last === 0 || last === 8 ? '로' : '으로'}`; };
+
+    for (const trip of TODAY_TRIPS) {
+        if (trip.tabId === 'tab-helsinki') continue; // 탐페레 입주 전 여행
+        const index = trip.days.findIndex(day => dateKeyOfTitle(day.title) === key);
+        if (index === -1) continue;
+        const isFirst = index === 0, isLast = index === trip.days.length - 1;
+        const move = isFirst || isLast ? trip.days[index].items.find(item => isFirst ? item.leave : item.home) : null;
+        const beforeDawn = isFirst && move && move.time < '06:00';
+        return {
+            tabId: trip.tabId, dayIndex: index, canPlan: (isFirst && !beforeDawn) || isLast,
+            title: `${trip.icon} ${isFirst ? `${trip.dest || trip.name} 여행 출발` : isLast ? '탐페레로 돌아오는 날' : `${trip.name} 여행 ${index + 1}일차`}`,
+            item: {
+                time: move ? move.time : '종일', tone: 'blue',
+                title: link(isFirst ? `${toward(trip.name)} 여행을 떠나요` : isLast ? '탐페레로 돌아와요' : `${trip.name} 여행 중이에요`),
+                desc: move && typeof move.home === 'string' ? move.home : beforeDawn ? '전날 밤에 역으로 나가기' : ''
+            }
+        };
+    }
+    if (dateKeyOfTitle(COPENHAGEN_DAY.title) === key) {
+        return { tabId: 'tab-return', title: '🇩🇰 코펜하겐 경유', item: { time: RETURN_FIRST.to.time, tone: 'blue', title: link('코펜하겐에 잠깐 들러요'), desc: '덴마크 시각' } };
+    }
+    return null;
+}
+
 function renderFinlandDay(date, todayKey) {
     const key = toDateKey(date);
     const day = getFinlandDay(key);
-    const items = day.items || [];
+    const trip = getFinlandTrip(key);
+    // 여행 줄도 시각순으로 끼워 넣음 (같은 시각이면 그날 일정 먼저)
+    const items = trip
+        ? [...day.items, trip.item].sort((a, b) => timeOrder(a.time).localeCompare(timeOrder(b.time)))
+        : day.items;
     const visits = placeVisitCounts(todayKey);
     const isWeekend = date.getDay() === 0 || date.getDay() === 6;
     const isToday = key === todayKey;
 
-    const title = day.title || (items.length ? `일정 ${items.length}개` : '<span class="font-normal text-gray-400">일정 없음</span>');
+    const title = [day.title, trip && trip.title].filter(Boolean).join(' · ') || (items.length ? `일정 ${items.length}개` : '')
+        || '<span class="font-normal text-gray-400">일정 없음</span>';
     const todayBadge = isToday ? ' <span class="ml-1 text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded">오늘</span>' : '';
     const movedBadge = day.movedFrom ? ` <span class="ml-1 text-[10px] font-bold text-violet-700 bg-violet-100 dark:text-violet-300 dark:bg-violet-900/40 px-1.5 py-0.5 rounded">🔄 ${formatShortDate(parseDate(day.movedFrom))} 일정</span>` : '';
-    const actions = `
+    const canPlan = !trip || trip.canPlan;
+    const actions = !canPlan && !day.movedFrom ? '' : `
         <div class="flex justify-end gap-2 mt-3">
             ${day.movedFrom ? `<button type="button" data-swap-reset="${key}" class="${SWAP_BUTTON} border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-nordic-800">↩ 원래대로</button>` : ''}
-            <button type="button" data-plan-open="${key}" class="${SWAP_BUTTON} border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30">＋ 일정 추가</button>
-            <button type="button" data-swap-open="${key}" class="${SWAP_BUTTON} border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-900/30">🔄 다른 날과 바꾸기</button>
+            ${canPlan ? `<button type="button" data-plan-open="${key}" class="${SWAP_BUTTON} border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-900/30">＋ 일정 추가</button>` : ''}
+            ${trip ? '' : `<button type="button" data-swap-open="${key}" class="${SWAP_BUTTON} border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-900/30">🔄 다른 날과 바꾸기</button>`}
         </div>`;
     const body = items.length
         ? `<div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-2 mb-2 space-y-6">
@@ -638,8 +676,9 @@ function renderSwapPicker(fromKey) {
             const day = getFinlandDay(key);
             const title = dayTitle(day);
             const self = key === fromKey;
+            const fixed = !self && !!trips[key]; // 외부 여행 날은 고정
             return `
-                <button type="button" ${self ? 'disabled data-swap-self' : `data-swap-to="${key}"`} class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm ${self ? 'bg-violet-50 dark:bg-violet-900/30 ring-1 ring-violet-300 dark:ring-violet-700' : 'hover:bg-gray-50 dark:hover:bg-nordic-800'}">
+                <button type="button" ${self ? 'disabled data-swap-self' : fixed ? 'disabled' : `data-swap-to="${key}"`} class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm ${self ? 'bg-violet-50 dark:bg-violet-900/30 ring-1 ring-violet-300 dark:ring-violet-700' : fixed ? 'opacity-40' : 'hover:bg-gray-50 dark:hover:bg-nordic-800'}">
                     <span class="w-16 flex-shrink-0 text-xs font-bold text-gray-500 dark:text-gray-400">${formatShortDate(date)}</span>
                     <span class="flex-1 min-w-0 truncate ${title ? 'text-gray-800 dark:text-gray-200' : 'text-gray-400'}">${title || '일정 없음'}${day.movedFrom ? ' <span class="text-[10px] text-violet-500">🔄</span>' : ''}</span>
                     ${trips[key] ? `<span class="flex-shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded bg-gray-100 dark:bg-nordic-800 text-gray-500 dark:text-gray-400">${trips[key]}</span>` : ''}
@@ -1215,14 +1254,15 @@ function renderVideoSection(tab, videos, state) {
         </div>`;
 }
 
-// 11-4. 오늘의 일정 팝업 (여행 기간에 앱을 열면 하루 한 번, 동작은 app.js 2-4)
+// 11-4. 오늘의 일정 팝업 (여행 기간에 앱을 새로 열 때마다, 동작은 app.js 2-4)
 // 오늘 날짜가 들어 있는 여행 Day를 모두 찾아 '보러 가기' 버튼과 함께 보여 줌 (하루에 두 곳이면 둘 다)
 // 순서: 출국 → 여행(헬싱키·스톡홀름·런던·북극권) → 코펜하겐 → 귀국 → 탐페레 일상
+// dest: 일상 탭 여행 첫날 제목에 쓸 행선지 (선택, 없으면 name)
 const TODAY_TRIPS = [
     { tabId: 'tab-helsinki', icon: '🏙️', name: '헬싱키', theme: 'blue', days: HELSINKI_DAYS },
     { tabId: 'tab-stockholm', icon: '🇸🇪', name: '스톡홀름', theme: 'amber', days: STOCKHOLM_DAYS },
     { tabId: 'tab-england', icon: '🇬🇧', name: '런던', theme: 'red', days: ENGLAND_DAYS },
-    { tabId: 'tab-lapland', icon: '🌌', name: '북극권', theme: 'emerald', days: LAPLAND_DAYS }
+    { tabId: 'tab-lapland', icon: '🌌', name: '북극권', dest: '로바니에미 · 트롬쇠', theme: 'emerald', days: LAPLAND_DAYS }
 ];
 const TODAY_BUTTON = {
     blue: 'bg-blue-600 hover:bg-blue-700',
@@ -1340,11 +1380,14 @@ renderInto('england-week', englandWeek ? englandWeek.label : '주차 미정');
 // 탐페레 생활 진행 막대 (입주 전 D-N → 생활 중 N일째 → 끝)
 const lifeStart = parseDate(FINLAND_WEEKS[0].start);
 const lifeTotal = Math.round((parseDate(FINLAND_WEEKS[FINLAND_WEEKS.length - 1].end) - lifeStart) / 86400000) + 1;
-const lifeDay = Math.round((parseDate(toDateKey(new Date())) - lifeStart) / 86400000) + 1;
-const lifeProgress = Math.min(Math.max(lifeDay, 0), lifeTotal);
-renderInto('tampere-life-label', lifeDay < 1 ? '입주까지' : lifeDay > lifeTotal ? '탐페레 생활 끝 👋' : `${lifeDay}일째 생활 중`);
-renderInto('tampere-life-count', lifeDay < 1 ? `D-${1 - lifeDay}` : `${lifeProgress} / ${lifeTotal}일`);
-const lifeBar = document.getElementById('tampere-life-bar');
-if (lifeBar) lifeBar.style.width = `${lifeProgress / lifeTotal * 100}%`;
+function renderTampereLife() { // 날짜가 바뀌면 app.js 14-2에서 다시 부름
+    const lifeDay = Math.round((parseDate(toDateKey(new Date())) - lifeStart) / 86400000) + 1;
+    const lifeProgress = Math.min(Math.max(lifeDay, 0), lifeTotal);
+    renderInto('tampere-life-label', lifeDay < 1 ? '입주까지' : lifeDay > lifeTotal ? '탐페레 생활 끝 👋' : `${lifeDay}일째 생활 중`);
+    renderInto('tampere-life-count', lifeDay < 1 ? `D-${1 - lifeDay}` : `${lifeProgress} / ${lifeTotal}일`);
+    const lifeBar = document.getElementById('tampere-life-bar');
+    if (lifeBar) lifeBar.style.width = `${lifeProgress / lifeTotal * 100}%`;
+}
+renderTampereLife();
 const laplandWeek = findTripWeek('rovaniemi');
 renderInto('lapland-week', laplandWeek ? laplandWeek.label : '주차 미정');
