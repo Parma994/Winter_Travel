@@ -8,6 +8,15 @@ const PACKING_BAGS = [
         title: '기내 수하물',
         groups: [
             {
+                icon: '🧣', title: '입고 갈 방한용품',
+                items: [
+                    { id: 'chk-parka', label: '두꺼운 패딩' },
+                    { id: 'chk-beanie', label: '귀 덮는 모자 & 목도리/넥워머' },
+                    { id: 'chk-gloves', label: '방한 장갑' },
+                    { id: 'chk-innergloves', label: '얇은 속장갑', note: '터치되는 것, 촬영용' }
+                ]
+            },
+            {
                 icon: '🛂', title: '서류 및 금융',
                 items: [
                     // 보조 설명이 항목명 중간에 들어가는 경우만 HTML로 직접 작성
@@ -33,13 +42,16 @@ const PACKING_BAGS = [
                     { id: 'chk-heattex', label: '방한 내의 1벌' },
                     { id: 'chk-swimsuit', label: '수영복 1벌', note: '헬싱키 사우나용' },
                     { id: 'chk-toothbrush', label: '소용량 세면도구', note: '100ml 이하' },
-                    { id: 'chk-moisturizer', label: '보습제 및 인공눈물' }
+                    { id: 'chk-ziplock', label: '1L 투명 지퍼백', note: '기내 액체류 담기, 라이언에어 때도 사용' },
+                    { id: 'chk-moisturizer', label: '보습제 및 인공눈물' },
+                    { id: 'chk-lipbalm', label: '립밤 & 핸드크림' }
                 ]
             },
             {
                 icon: '💊', title: '기내 비상약',
                 items: [
                     { id: 'chk-medicine', label: '소화제 / 지사제 / 타이레놀' },
+                    { id: 'chk-dailymedicine', label: '처방약 며칠분', note: '캐리어가 늦게 올 때 대비' },
                     { id: 'chk-sleepmedicine', label: '기내용 안대 / 귀마개 / 수면유도제' }
                 ]
             }
@@ -63,7 +75,8 @@ const PACKING_BAGS = [
                 items: [
                     { id: 'chk-moreheattex', label: '방한 내의 여벌', note: '2~3벌' },
                     { id: 'chk-socks', label: '두꺼운 울 양말', note: '4~5켤레' },
-                    { id: 'chk-clothes', label: '일상 상하의', note: '니트, 기모바지 등' },
+                    { id: 'chk-moreunderwear', label: '속옷 여벌', note: '7~8벌, 세탁하며 입기' },
+                    { id: 'chk-clothes', label: '일상 상하의', note: '니트, 기모바지 등 / 상의 4~5벌, 하의 2~3벌' },
                     { id: 'chk-pajamas', label: '편안한 실내복/잠옷 2벌' }
                 ]
             },
@@ -72,16 +85,34 @@ const PACKING_BAGS = [
                 items: [
                     { id: 'chk-slipper', label: '도톰한 실내 룸슈즈', note: '한기 차단' },
                     { id: 'chk-multitap', label: '3구 멀티탭', note: '1.5m 선' },
-                    { id: 'chk-food', label: '육수 코인, 고추장' },
-                    { id: 'chk-bag', label: '에코백 or 장바구니' }
+                    { id: 'chk-ukadapter', label: '영국용 어댑터', note: 'G타입, 런던에서만 필요' },
+                    { id: 'chk-sandals', label: '슬리퍼', note: '공중 사우나·페리용' },
+                    { id: 'chk-food', label: '육수 가루, 고추장', note: '뜯지 않은 원래 포장으로' },
+                    { id: 'chk-bag', label: '에코백 or 장바구니' },
+                    { id: 'chk-pouch', label: '소분 용기 & 압축 파우치', note: '스톡홀름·런던·북극권 갈 때' }
                 ]
             },
             {
                 icon: '🧴', title: '대용량 화장품 & 상비약 풀세트',
                 items: [
                     { id: 'chk-lotion', label: '대용량 바디로션 / 수분크림 / 바세린' },
+                    { id: 'chk-toiletries', label: '평소 쓰는 세면도구', note: '면도기, 클렌징, 칫솔·치약 등' },
                     { id: 'chk-nailclipper', label: '손톱깎이 & 면봉' },
                     { id: 'chk-fullmedicine', label: '종합감기약, 파스, 밴드, 처방약', note: '1개월분' }
+                ]
+            }
+        ]
+    },
+    {
+        badge: '🛍️ 현지 구매',
+        title: '핀란드에서 살 것',
+        groups: [
+            {
+                icon: '🇫🇮', title: '도착하면 바로',
+                items: [
+                    { id: 'chk-reflector', label: '반사판 (heijastin)', note: '어두울 때 외투나 가방에 달기' },
+                    { id: 'chk-cleats', label: '신발용 아이젠', note: '빙판길용' },
+                    { id: 'chk-shampoo', label: '샴푸 / 바디워시' }
                 ]
             }
         ]
