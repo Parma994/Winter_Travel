@@ -62,10 +62,11 @@ function renderPlaces(places) {
 }
 
 // extra: 이 일정 바로 아래에 붙일 화면 조각 (예: 숙소 카드)
+// data-timeline-time: '지금' 표시용 (app.js 12-4, 일정들을 감싼 상자의 data-timeline-date가 오늘이면 표시)
 function renderTimelineItem(item, extra = '') {
     const tone = TIMELINE_TONES[item.tone] || TIMELINE_TONES.gray;
     return `
-        <div class="relative pl-4">
+        <div data-timeline-time="${item.time}" class="relative pl-4">
             <div class="absolute w-3 h-3 ${tone.dot} rounded-full -left-[7px] top-1 shadow-sm ring-4 ring-white dark:ring-nordic-900"></div>
             <div class="flex items-baseline gap-2">
                 <span class="font-bold ${tone.time} flex-shrink-0 text-sm tabular-nums">${item.time}</span>
@@ -168,7 +169,7 @@ function renderDayTabs(days, theme = 'blue') {
     const panels = days.map((day, i) => `
         <div role="tabpanel" data-day-panel="${i}" class="px-3 pb-4 pt-3 sm:px-4"${i === 0 ? '' : ' hidden'}>
             <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-1"><span class="${PLACE_THEMES[theme]} text-xs font-bold px-2 py-0.5 rounded-md mr-1.5 align-middle">Day ${day.day}</span>${day.title}${renderSpecialBadge(specialOfTitle(day.title))}</h4>
-            <div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-4 mb-2 space-y-6">
+            <div data-timeline-date="${dateKeyOfTitle(day.title)}" class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-4 mb-2 space-y-6">
                 ${day.items.map(item => renderTimelineItem(item,
                     (day.stay && item.time === day.stayAfter ? renderStayCard(day.stay, theme, true) : '')
                     + (day.flight && item.time === flightDeparture(day) ? renderDayFlight(day.flight, true) : ''))).join('')}
@@ -395,7 +396,7 @@ function renderLayoverDay(flight, day) {
         ${leg(`${inLeg.to.city}행`, 'blue', inLeg).replace('mt-6', '')}
         <div class="bg-white dark:bg-nordic-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 px-3 pb-4 pt-3 sm:px-4 my-6">
             <h4 class="font-bold text-gray-800 dark:text-gray-200 mb-1">${day.title}${renderSpecialBadge(specialOfTitle(day.title))}</h4>
-            <div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-4 mb-2 space-y-6">
+            <div data-timeline-date="${dateKeyOfTitle(day.title)}" class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-4 mb-2 space-y-6">
                 ${day.items.map(item => renderTimelineItem(item)).join('')}
             </div>
         </div>
@@ -585,7 +586,7 @@ function renderFinlandDay(date, todayKey) {
             ${trip ? '' : `<button type="button" data-swap-open="${key}" class="${SWAP_BUTTON} border-violet-200 dark:border-violet-800 text-violet-700 dark:text-violet-300 hover:bg-violet-50 dark:hover:bg-violet-900/30">🔄 다른 날과 바꾸기</button>`}
         </div>`;
     const body = items.length
-        ? `<div class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-2 mb-2 space-y-6">
+        ? `<div data-timeline-date="${key}" class="relative border-l-2 border-dashed border-gray-200 dark:border-gray-700 ml-1.5 mt-2 mb-2 space-y-6">
                ${items.map(item => renderFinlandItem(item, visits)).join('')}
            </div>`
         : `<p class="text-xs text-gray-400 py-2 text-center">아직 등록된 일정이 없어요.</p>`;

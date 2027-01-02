@@ -793,64 +793,293 @@ function updateDday() {
 updateDday();
 setInterval(updateDday, 1000);
 
-// 6. 탐페레 실시간 시각 & 날씨 API (Open-Meteo)
-function updateTampereTime() {
-    const timeEl = document.getElementById('tampere-time');
-    if (!timeEl) return;
-    const now = new Date();
-    const options = { timeZone: 'Europe/Helsinki', hour: '2-digit', minute: '2-digit', hour12: false };
-    timeEl.textContent = now.toLocaleTimeString('ko-KR', options);
+// 6. 지금 있는 도시의 실시간 시각 & 날씨 API (Open-Meteo), 날짜별 도시는 data/weather.js
+function updateLocalTime() {
+    const city = WEATHER_CITIES[cityAt(Date.now())];
+    document.getElementById('local-city').textContent = city.name;
+    document.getElementById('local-time').textContent = new Date().toLocaleTimeString('ko-KR', { timeZone: city.timeZone, hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
-async function fetchTampereWeather() {
-    try {
-        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=61.4978&longitude=23.7610&current=temperature_2m,weather_code&daily=sunrise,sunset&timezone=Europe%2FHelsinki');
-        const data = await res.json();
+const FORECAST_HOURS = 12; // 펼치면 보여 줄 시간별 예보 개수
+const FORECAST_DAYS = 3;   // 내일부터 며칠
+const HOUR_MS = 3600000;
+// 지금 있는 도시의 오늘 날짜 + days일 → 'YYYY-MM-DD'
+function forecastDate(days) {
+    const date = parseDate(new Date().toLocaleDateString('sv-SE', { timeZone: WEATHER_CITIES[cityAt(Date.now())].timeZone }));
+    date.setDate(date.getDate() + days);
+    return toDateKey(date);
+}
 
-        const weather = {
-            temp: Math.round(data.current.temperature_2m),
-            code: data.current.weather_code,
-            sunrise: data.daily.sunrise[0].split('T')[1],
-            sunset: data.daily.sunset[0].split('T')[1]
-        };
-        saveSnapshot('weather', weather);
-        renderWeather(weather);
+// 지금 있는 도시와 앞으로 며칠 안에 갈 도시의 날씨를 한 번에 받아 옴
+async function fetchWeather() {
+    try {
+        const now = Date.now();
+        const keys = [...new Set([
+            ...Array.from({ length: (FORECAST_DAYS + 1) * 24 }, (_, i) => cityAt(now + i * HOUR_MS)), // 밤에만 머무는 도시도 포함 (오로라)
+            ...Array.from({ length: FORECAST_DAYS }, (_, i) => citiesOn(forecastDate(i + 1))).flat()
+        ])];
+        const list = (field) => keys.map(key => WEATHER_CITIES[key][field]).join(',');
+        const response = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${list('lat')}&longitude=${list('lon')}&timezone=${encodeURIComponent(list('timeZone'))}`
+            + '&current=temperature_2m,apparent_temperature,weather_code,is_day'
+            + '&hourly=temperature_2m,weather_code,precipitation_probability,is_day,cloud_cover'
+            + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'
+            + `&forecast_days=${FORECAST_DAYS + 2}`)).json();
+        const clock = (time) => time.split('T')[1];
+        const cities = {};
+        [response].flat().forEach(({ current, hourly, daily }, c) => { // 한 도시면 배열이 아님
+            cities[keys[c]] = {
+                now: { temp: Math.round(current.temperature_2m), feels: Math.round(current.apparent_temperature), code: current.weather_code, night: !current.is_day },
+                hourly: hourly.time.map((time, i) => ({ start: Date.parse(time + WEATHER_CITIES[keys[c]].offset), hour: Number(time.slice(11, 13)), temp: Math.round(hourly.temperature_2m[i]),
+                    code: hourly.weather_code[i], rain: hourly.precipitation_probability[i], night: !hourly.is_day[i], cloud: hourly.cloud_cover[i] })),
+                daily: Object.fromEntries(daily.time.map((date, i) => [date, { code: daily.weather_code[i], max: Math.round(daily.temperature_2m_max[i]), min: Math.round(daily.temperature_2m_min[i]),
+                    rain: daily.precipitation_probability_max[i], sunrise: clock(daily.sunrise[i]), sunset: clock(daily.sunset[i]) }]))
+            };
+        });
+        saveSnapshot('weather', { cities });
+        renderWeather({ cities });
+        renderAurora();
     } catch (error) {
         console.error("날씨 정보 조회 실패:", error);
         const snapshot = loadSnapshot('weather');
-        if (snapshot) renderWeather(snapshot.data, snapshot.savedAt);
+        if (snapshot && snapshot.data.cities) renderWeather(snapshot.data, snapshot.savedAt);
+        renderAurora();
     }
 }
 
-// savedAt이 있으면 오프라인 저장본이라는 표시를 함께 보여줌
-function renderWeather({ temp, code, sunrise, sunset }, savedAt) {
-        let icon = '☁️';
-        let desc = '흐림';
-        if (code === 0) { icon = '☀️'; desc = '맑음'; }
-        else if (code >= 1 && code <= 3) { icon = '⛅'; desc = '구름 조금'; }
-        else if (code === 45 || code === 48) { icon = '🌫️'; desc = '안개'; }
-        else if (code >= 51 && code <= 67) { icon = '🌧️'; desc = '비'; }
-        else if (code >= 71 && code <= 77) { icon = '❄️'; desc = '눈'; }
-        else if (code >= 80 && code <= 82) { icon = '🌦️'; desc = '소나기'; }
-        else if (code >= 85 && code <= 86) { icon = '🌨️'; desc = '눈보라'; }
-        else if (code >= 95) { icon = '⛈️'; desc = '뇌우'; }
-        
-        const tempEl = document.getElementById('weather-temp');
-        const iconEl = document.getElementById('weather-icon');
-        const descEl = document.getElementById('weather-desc');
-        const sunEl = document.getElementById('weather-sun');
-        
-        if (tempEl) tempEl.textContent = `${temp}°C`;
-        if (iconEl) iconEl.textContent = icon;
-        if (descEl) descEl.textContent = desc;
-        if (sunEl) sunEl.textContent = savedAt
-            ? `일출 ${sunrise} · 일몰 ${sunset} · ${formatSavedAt(savedAt)} 기준`
-            : `일출 ${sunrise} · 일몰 ${sunset}`;
+// 날씨 코드(WMO) → [아이콘, 이름]
+function describeWeather(code, night) {
+    if (code === 0) return [night ? '🌙' : '☀️', '맑음'];
+    if (code <= 2) return [night ? '☁️' : '⛅', '구름 조금'];
+    if (code === 45 || code === 48) return ['🌫️', '안개'];
+    if ([56, 57, 66, 67].includes(code)) return ['🧊', '어는 비']; // 길이 얼어붙는 비
+    if (code >= 51 && code <= 65) return ['🌧️', '비'];
+    if (code >= 71 && code <= 77) return ['❄️', '눈'];
+    if (code >= 80 && code <= 82) return ['🌦️', '소나기'];
+    if (code >= 85 && code <= 86) return ['🌨️', '소낙눈'];
+    if (code >= 95) return ['⛈️', '뇌우'];
+    return ['☁️', '흐림'];
 }
 
-updateTampereTime();
-setInterval(updateTampereTime, 60000);
-fetchTampereWeather();
+// savedAt이 있으면 오프라인 저장본이라는 표시를 함께 보여줌
+function renderWeather({ cities }, savedAt) {
+    const now = Date.now();
+    const here = cityAt(now);
+    const rainText = (rain) => rain ? `💧${rain}%` : '';
+
+    // 펼치면 보이는 예보: 다음 정시부터 시간별 (그 시각에 있을 도시) + 내일부터 날짜별 (그날 있을 도시, 이동하는 날은 두 곳)
+    const hours = [];
+    for (let time = Math.floor(now / HOUR_MS + 1) * HOUR_MS; hours.length < FORECAST_HOURS; time += HOUR_MS) {
+        const city = cityAt(time);
+        const hour = cities[city] && cities[city].hourly.find(h => h.start === time);
+        if (!hour) break;
+        hours.push({ ...hour, city });
+    }
+    const days = Array.from({ length: FORECAST_DAYS }, (_, i) => {
+        const date = forecastDate(i + 1);
+        return citiesOn(date).filter(city => cities[city] && cities[city].daily[date])
+            .map((city, n) => ({ ...cities[city].daily[date], name: WEATHER_CITIES[city].name, date: n ? '' : date, label: n ? '' : ['내일', '모레'][i] || '' }));
+    }).flat();
+    const moving = hours.some(h => h.city !== here); // 12시간 안에 도시가 바뀌면 바뀌는 시각 위에 도시 이름을 적음
+
+    // 카드에 늘 보이는 지금 날씨 (저장본에 지금 도시가 없으면 그대로 둠)
+    const current = cities[here];
+    const today = current && current.daily[forecastDate(0)];
+    if (current) {
+        const [icon, desc] = describeWeather(current.now.code, current.now.night);
+        document.getElementById('weather-temp').textContent = `${current.now.temp}°C`;
+        document.getElementById('weather-icon').textContent = icon;
+        document.getElementById('weather-desc').textContent = desc;
+        document.getElementById('weather-sun').textContent = [WEATHER_CITIES[here].name, today && `일출 ${today.sunrise} · 일몰 ${today.sunset}`, savedAt && `${formatSavedAt(savedAt)} 기준`].filter(Boolean).join(' · ');
+    }
+
+    document.getElementById('weather-more').innerHTML = !hours.length && !days.length
+        ? '<p class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-400 text-center">인터넷이 연결되면 예보를 보여드려요.</p>'
+        : `
+        <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+            <p class="flex justify-between text-xs font-bold text-gray-500 dark:text-gray-400 mb-2"><span>${WEATHER_CITIES[here].name} 시간별 예보</span>${current ? `<span class="font-medium">지금 체감 ${current.now.feels}°</span>` : ''}</p>
+            <div class="flex gap-1 overflow-x-auto hide-scrollbar">
+                ${hours.map((h, i) => `
+                <div class="flex-shrink-0 w-12 text-center">
+                    ${moving ? `<p class="h-4 text-[10px] font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${h.city !== (i ? hours[i - 1].city : here) ? WEATHER_CITIES[h.city].name : ''}</p>` : ''}
+                    <p class="text-[11px] text-gray-500 dark:text-gray-400">${h.hour === 0 ? '내일 0시' : `${h.hour}시`}</p>
+                    <p class="text-xl my-0.5" title="${describeWeather(h.code, h.night)[1]}">${describeWeather(h.code, h.night)[0]}</p>
+                    <p class="text-sm font-bold text-gray-800 dark:text-gray-100 tabular-nums">${h.temp}°</p>
+                    <p class="text-[10px] text-blue-500 dark:text-blue-400 tabular-nums h-4">${rainText(h.rain)}</p>
+                </div>`).join('')}
+            </div>
+            <ul class="mt-2 pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2">
+                ${days.map(d => `
+                <li class="flex items-center gap-2 text-sm">
+                    <span class="w-16 flex-shrink-0 font-bold text-gray-700 dark:text-gray-200">${d.date && (d.label ? `${d.label} <span class="text-[11px] font-medium text-gray-400">${formatMonthDay(parseDate(d.date))}</span>` : formatShortDate(parseDate(d.date)))}</span>
+                    <span class="text-xl flex-shrink-0">${describeWeather(d.code)[0]}</span>
+                    <span class="flex-1 min-w-0 text-gray-600 dark:text-gray-300"><b class="text-gray-800 dark:text-gray-100">${d.name}</b> ${describeWeather(d.code)[1]} <span class="text-[11px] text-blue-500 dark:text-blue-400">${rainText(d.rain)}</span><span class="block text-[10px] text-gray-400">일출 ${d.sunrise} · 일몰 ${d.sunset}</span></span>
+                    <span class="flex-shrink-0 font-bold tabular-nums"><span class="text-blue-500 dark:text-blue-400">${d.min}°</span> <span class="text-gray-300 dark:text-gray-600">/</span> <span class="text-red-500 dark:text-red-400">${d.max}°</span></span>
+                </li>`).join('')}
+            </ul>
+        </div>`;
+}
+
+// 날씨 카드 펼치기/접기
+function toggleWeather() {
+    const more = document.getElementById('weather-more');
+    more.hidden = !more.hidden;
+    document.getElementById('weather-toggle-icon').classList.toggle('rotate-180', !more.hidden);
+}
+
+updateLocalTime();
+setInterval(updateLocalTime, 60000);
+fetchWeather();
+
+// 6-1. 오늘 밤 오로라: NOAA의 KP 예보(3시간 단위, 약 3일치) + 6번에서 받은 구름 예보
+const AURORA_NIGHTS = 3;
+const KP_BLOCK_MS = 3 * HOUR_MS;
+const AURORA_LEVELS = [
+    { name: '낮음', badge: 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300' },
+    { name: '보통', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' },
+    { name: '높음', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' }
+];
+let kpFailed = false;    // 방금 받기에 실패해서 저장본을 쓰는 중인지
+let auroraOpen = false;  // 펼침 여부 (다시 그려도 유지)
+
+async function fetchKp() {
+    try {
+        const rows = await (await fetch('https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json')).json();
+        const blocks = rows.map(row => ({ start: Date.parse(`${row.time_tag}Z`), kp: Number(row.kp) })) // 시각은 UTC
+            .filter(b => b.kp >= 0 && b.start > Date.now() - 24 * HOUR_MS);
+        if (!blocks.length) throw new Error('KP 예보 형식이 다름');
+        kpFailed = false;
+        saveSnapshot('kp', blocks);
+    } catch (error) {
+        console.error("KP 예보 조회 실패:", error);
+        kpFailed = true;
+    }
+    renderAurora();
+}
+
+// 앞으로의 밤(현지 18시~다음 날 5시)을 시간별로 모음 → [{ date, hours: [{ hour, city, kp, cloud, level }] }]
+// 시각마다 그때 있을 도시의 구름과 KP 기준을 씀. 예보가 없는 시각은 뺌
+function auroraNights(blocks, cities) {
+    const nights = new Map();
+    const from = Math.floor(Date.now() / HOUR_MS) * HOUR_MS;
+    for (let time = from; time < from + (AURORA_NIGHTS + 1) * 24 * HOUR_MS; time += HOUR_MS) {
+        const city = cityAt(time);
+        const { offset, auroraKp } = WEATHER_CITIES[city];
+        const localTime = (ms) => new Date(ms + Number(offset.slice(0, 3)) * HOUR_MS).toISOString();
+        const hour = Number(localTime(time).slice(11, 13));
+        if (hour >= 5 && hour < 18) continue;
+        const date = localTime(hour < 5 ? time - 12 * HOUR_MS : time).slice(0, 10); // 새벽은 전날 밤에 포함
+        if (!nights.has(date)) nights.set(date, []);
+
+        const block = blocks.find(b => b.start <= time && time < b.start + KP_BLOCK_MS);
+        const weather = cities[city] && cities[city].hourly.find(h => h.start === time);
+        if (!block || !weather || weather.cloud === undefined) continue;
+        const kp = Math.round(block.kp); // 3.67(=4-)은 4로 봄
+        const cloud = weather.cloud;
+        const level = auroraKp === undefined || kp < auroraKp || cloud >= 80 ? 0 : kp > auroraKp && cloud < 40 ? 2 : 1;
+        nights.get(date).push({ hour, city, kp, cloud, level });
+    }
+    return [...nights].slice(0, AURORA_NIGHTS).map(([date, hours]) => ({ date, hours }));
+}
+
+// 그 밤에서 가장 좋은 때: 가능성 → KP → 구름 적은 순 (같은 도시, KP, 가능성이 이어지는 시간을 한 덩어리로)
+function bestAuroraTime(hours) {
+    const spans = [];
+    hours.forEach(h => {
+        const last = spans[spans.length - 1];
+        if (last && last.city === h.city && last.kp === h.kp && last.level === h.level && (last.end % 24) === h.hour) {
+            last.end++;
+            last.clouds.push(h.cloud);
+        } else spans.push({ ...h, start: h.hour, end: h.hour + 1, clouds: [h.cloud] });
+    });
+    return spans.map(s => ({ ...s, end: s.end % 24, cloud: Math.round(s.clouds.reduce((a, b) => a + b) / s.clouds.length) }))
+        .sort((a, b) => b.level - a.level || b.kp - a.kp || a.cloud - b.cloud)[0];
+}
+
+function renderAurora() {
+    const card = document.getElementById('aurora-card');
+    const kpSaved = loadSnapshot('kp');
+    const weatherSaved = loadSnapshot('weather');
+    const hasCities = weatherSaved && weatherSaved.data.cities;
+    if (!kpFailed && !(kpSaved && hasCities)) return; // 아직 받는 중
+
+    const nights = kpSaved && hasCities ? auroraNights(kpSaved.data, weatherSaved.data.cities) : [];
+    const tonight = nights[0] && bestAuroraTime(nights[0].hours);
+    // 런던, 코펜하겐처럼 남쪽 도시는 KP가 아주 높은 날만 보여 줌
+    const isFarSouth = (city) => !(WEATHER_CITIES[city].auroraKp < 6);
+    const tooFar = (best) => isFarSouth(best.city) && !(best.kp >= WEATHER_CITIES[best.city].auroraKp);
+    card.hidden = tonight ? tooFar(tonight) : isFarSouth(cityAt(Date.now()));
+    if (card.hidden) return;
+
+    const box = 'bg-white/95 dark:bg-nordic-900/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-gray-200 dark:border-gray-800';
+    if (!tonight) {
+        card.innerHTML = `<div class="${box} flex items-center gap-3"><span class="text-3xl">🌌</span><p class="text-xs text-gray-500 dark:text-gray-400">오늘 밤 오로라 예보를 불러오지 못했어요. 인터넷이 연결되면 다시 받아 올게요.</p></div>`;
+        return;
+    }
+
+    const need = WEATHER_CITIES[tonight.city].auroraKp;
+    const name = WEATHER_CITIES[tonight.city].name;
+    const overhead = need <= 1; // 라플란드에서는 북쪽뿐 아니라 머리 위에도 뜸
+    const advice = tonight.kp < need ? `${name}에서는 KP ${need}부터 볼 만해요`
+        : tonight.level === 0 ? '구름이 많아서 보기 어려워요'
+        : tonight.level === 1 ? (tonight.cloud >= 40 ? '구름 사이로 보일 수 있어요' : overhead ? '약하게 보일 수 있어요' : '북쪽 하늘 낮게 보일 수 있어요')
+        : `불빛 없는 곳에서 ${overhead ? '하늘을 올려다보세요' : '북쪽 하늘을 보세요'}`;
+    const badge = (level) => `<span class="${AURORA_LEVELS[level].badge} text-[11px] font-bold px-1.5 py-0.5 rounded whitespace-nowrap">${AURORA_LEVELS[level].name}</span>`;
+    const range = (best) => `${best.start}~${best.end}시`;
+    const moving = nights[0].hours.some(h => h.city !== nights[0].hours[0].city);
+    const oldest = Math.min(kpSaved.savedAt, weatherSaved.savedAt);
+
+    card.innerHTML = `
+        <div class="${box}">
+            <div onclick="toggleAurora()" class="flex justify-between items-center gap-3 cursor-pointer">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-3xl">🌌</span>
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-1.5 text-sm font-bold text-gray-800 dark:text-gray-100">오늘 밤 오로라 ${badge(tonight.level)}<span id="aurora-toggle-icon" class="inline-block text-[10px] font-normal text-gray-400 transition-transform duration-300 ${auroraOpen ? 'rotate-180' : ''}">▼</span></p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">${advice}</p>
+                        <p class="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">${name} · ${range(tonight)} · 구름 ${tonight.cloud}%${kpFailed || !navigator.onLine ? ` · ${formatSavedAt(oldest)} 기준` : ''}</p>
+                    </div>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-0.5">KP</p>
+                    <span class="text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">${tonight.kp}</span>
+                </div>
+            </div>
+            <!-- 펼치면 보이는 예보 -->
+            <div id="aurora-more" ${auroraOpen ? '' : 'hidden'}>
+                <div class="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+                    <p class="text-xs font-bold text-gray-500 dark:text-gray-400 mb-2">오늘 밤 시간별</p>
+                    <div class="flex gap-1 overflow-x-auto hide-scrollbar">
+                        ${nights[0].hours.map((h, i, all) => `
+                        <div class="flex-shrink-0 w-12 text-center">
+                            ${moving ? `<p class="h-4 text-[10px] font-bold text-amber-600 dark:text-amber-400 whitespace-nowrap">${!i || h.city !== all[i - 1].city ? WEATHER_CITIES[h.city].name : ''}</p>` : ''}
+                            <p class="text-[11px] text-gray-500 dark:text-gray-400">${h.hour}시</p>
+                            <p class="my-1 text-sm font-bold text-gray-800 dark:text-gray-100 tabular-nums">KP ${h.kp}</p>
+                            ${badge(h.level)}
+                            <p class="mt-1 text-[10px] text-gray-500 dark:text-gray-400 tabular-nums">☁️${h.cloud}%</p>
+                        </div>`).join('')}
+                    </div>
+                    <ul class="mt-3 pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2">
+                        ${nights.map(({ date, hours }, i) => ({ date, i, best: bestAuroraTime(hours) })).filter(({ best }) => best && !tooFar(best)).map(({ date, i, best }) => `
+                        <li class="flex items-center gap-2 text-sm">
+                            <span class="w-16 flex-shrink-0 font-bold text-gray-700 dark:text-gray-200">${i ? formatShortDate(parseDate(date)) : '오늘 밤'}</span>
+                            <span class="flex-1 min-w-0 text-gray-600 dark:text-gray-300"><b class="text-gray-800 dark:text-gray-100">${WEATHER_CITIES[best.city].name}</b> KP ${best.kp}<span class="block text-[10px] text-gray-400">${range(best)} · 구름 ${best.cloud}%</span></span>
+                            ${badge(best.level)}
+                        </li>`).join('')}
+                    </ul>
+                    <p class="mt-3 text-[10px] text-gray-400 dark:text-gray-500">밤마다 가장 좋은 시간대예요. 예보는 자주 바뀌니 나가기 직전에 다시 확인하세요. (NOAA · Open-Meteo)</p>
+                </div>
+            </div>
+        </div>`;
+}
+
+// 오로라 카드 펼치기/접기
+function toggleAurora() {
+    auroraOpen = !auroraOpen;
+    document.getElementById('aurora-more').hidden = !auroraOpen;
+    document.getElementById('aurora-toggle-icon').classList.toggle('rotate-180', auroraOpen);
+}
+
+fetchKp();
 
 // 7. 상세 예산표 토글
 function toggleBudgetTable() {
@@ -1091,8 +1320,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let expensesRefreshing = false; // 저장본을 먼저 보여주고 최신 목록을 받아오는 중인지
 
     // 시트는 날짜를 한국 시간 자정(예: 2026-10-06T15:00:00.000Z = 10월 7일)으로 돌려줌
-    // 기기 시간대로 표시하면 핀란드에서는 하루 전 날짜가 되므로 한국 시간 기준으로 표시
-    const formatExpenseDate = (date) => new Date(date).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' });
+    // 기기 시간대로 읽으면 핀란드에서는 하루 전 날짜가 되므로 한국 시간 기준 'YYYY-MM-DD'로 바꿔서 씀
+    const toSeoulDateKey = (date) => new Date(date).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 
     // 지출 내용은 사용자가 입력한 글자라 HTML로 해석되지 않게 이스케이프해서 출력
     const escapeHtml = (text) => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1105,6 +1334,53 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('daychanged', (e) => {
         if (dateInput && dateInput.value === e.detail.from) dateInput.value = e.detail.to;
     });
+
+    // 하루 묶음: 직접 펼치거나 접은 날짜 { 'YYYY-MM-DD' → 펼침 여부 } (없으면 가장 최근 날짜만 펼침)
+    // 환율이나 목록이 새로 와서 다시 그려도 유지되고, 앱을 새로 열면 처음 상태로 돌아감
+    const openDays = new Map();
+    expenseList.addEventListener('click', (e) => {
+        const summary = e.target.closest('summary');
+        if (summary) openDays.set(summary.parentElement.dataset.expenseDay, !summary.parentElement.open); // 누른 순간은 바뀌기 전 상태
+    });
+
+    // '1월 2일 (토)' (올해가 아니면 연도도 표시)
+    function formatDayLabel(key) {
+        const date = new Date(`${key}T00:00:00`);
+        if (isNaN(date)) return '날짜 없음';
+        const year = date.getFullYear() === new Date().getFullYear() ? '' : `${date.getFullYear()}년 `;
+        return `${year}${date.getMonth() + 1}월 ${date.getDate()}일 (${'일월화수목금토'[date.getDay()]})`;
+    }
+
+    // 하루 묶음 내용: 제목 줄(날짜, 건수, 합계) + 그날의 지출들
+    function renderExpenseDay(key, list) {
+        const total = list.reduce((sum, exp) => sum + (parseFloat(exp.amount) || 0), 0);
+        const krw = Math.round(total * currentEurToKrw / 100) * 100;
+        return `
+            <summary class="flex justify-between items-center gap-3 p-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <div>
+                    <p class="font-bold text-sm text-gray-800 dark:text-gray-200">${formatDayLabel(key)}</p>
+                    <p class="text-[10px] text-gray-500">${list.length}건 · 약 ${krw.toLocaleString('ko-KR')}원</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-bold text-red-500">-€${total.toFixed(2)}</span>
+                    <span class="text-gray-400 text-xs transition-transform duration-300 group-open:rotate-180">▼</span>
+                </div>
+            </summary>
+            ${list.map(exp => `
+            <div data-expense-id="${escapeHtml(exp.id)}" class="flex justify-between items-center gap-3 px-3 py-2.5 border-t border-gray-100 dark:border-gray-700 cursor-pointer hover:bg-gray-50 dark:hover:bg-nordic-950 transition-colors">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-xl w-7 shrink-0 text-center">${categoryIcons[exp.category] || '💸'}</span>
+                    <div class="min-w-0">
+                        <p class="text-sm text-gray-800 dark:text-gray-200 break-words">${escapeHtml(exp.desc)}</p>
+                        <p class="text-[10px] text-gray-500">${escapeHtml(exp.category)}</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-sm font-medium text-red-500">-€${parseFloat(exp.amount).toFixed(2)}</span>
+                    <span class="text-gray-300 dark:text-gray-600">›</span>
+                </div>
+            </div>`).join('')}`;
+    }
 
     // [핵심 1] 화면 렌더링 함수 (renderExpenses)
     function renderExpenses() {
@@ -1129,26 +1405,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `<p class="text-center text-sm text-gray-400 py-4">아직 기록된 지출이 없거나 데이터를 불러오는 중입니다.</p>`
                 : `<p class="text-center text-sm text-gray-400 py-4">가계부 비밀번호를 입력하면 지출 내역을 불러와요. 🔒</p>`;
         } else {
+            // 날짜별로 모음 (정렬된 순서 그대로라 최신 날짜가 먼저)
+            const days = new Map();
             sortedExpenses.forEach(exp => {
                 totalSpent += parseFloat(exp.amount) || 0;
-                
-                const card = document.createElement('div');
-                card.className = "flex justify-between items-center p-3 bg-white dark:bg-nordic-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 transition-colors";
-                card.dataset.expenseId = exp.id; // 누르면 수정 창 열림 ([핵심 4])
-                card.innerHTML = `
-                    <div class="flex items-center gap-3">
-                        <span class="text-2xl">${categoryIcons[exp.category] || '💸'}</span>
-                        <div>
-                            <p class="font-bold text-sm text-gray-800 dark:text-gray-200">${escapeHtml(exp.desc)}</p>
-                            <p class="text-[10px] text-gray-500">${formatExpenseDate(exp.date)} · ${exp.category}</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-red-500">-€${parseFloat(exp.amount).toFixed(2)}</span>
-                        <span class="text-gray-300 dark:text-gray-600">›</span>
-                    </div>
-                `;
-                expenseList.appendChild(card);
+                const key = toSeoulDateKey(exp.date);
+                days.set(key, [...(days.get(key) || []), exp]);
+            });
+            const newestKey = days.keys().next().value;
+            days.forEach((list, key) => {
+                const day = document.createElement('details');
+                day.className = "group bg-white dark:bg-nordic-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden";
+                day.dataset.expenseDay = key;
+                day.open = openDays.has(key) ? openDays.get(key) : key === newestKey;
+                day.innerHTML = renderExpenseDay(key, list);
+                expenseList.appendChild(day);
             });
         }
         // 2. 예산 요약 영역 업데이트 (가계부 탭 + 메인 탭 동시 업데이트)
@@ -1461,6 +1732,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 amount: toEur(amount, currency) // 무조건 유로(EUR) 기준으로 저장
             };
 
+            openDays.set(newExpense.date, true); // 방금 넣은 지출이 보이게 그 날짜를 펼침
             const saved = await runWithButton(submitBtn, "전송 중... 🚀",
                 () => sendToSheet({ action: 'add', ...newExpense },
                     latest => latest.some(exp => String(exp.id) === String(newExpense.id))),
@@ -1489,9 +1761,6 @@ document.addEventListener('DOMContentLoaded', () => {
     editCategory.innerHTML = document.getElementById('exp-category').innerHTML; // 카테고리 목록은 추가 폼과 똑같이
 
     let editing = null; // 수정 중인 지출과 수정 전 통화/금액 { expense, currency, amountText }
-
-    // 시트 날짜(한국 시간 자정)를 날짜 입력칸 형식 'YYYY-MM-DD'로
-    const toSeoulDateKey = (date) => new Date(date).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 
     function openEditModal(expense) {
         const original = parseOriginal(expense);
@@ -1555,6 +1824,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 && Math.abs(parseFloat(rows[0].amount) - updated.amount) < 0.005;
         };
 
+        if (updated.date !== toSeoulDateKey(expense.date)) openDays.set(updated.date, true); // 날짜를 옮기면 옮긴 날짜를 펼침
         const saved = await runWithButton(saveBtn, "저장 중...",
             () => sendToSheet({ action: 'update', ...updated }, isApplied),
             "수정하지 못했어요. 잠시 후 다시 시도해 주세요.");
@@ -1616,13 +1886,16 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // 12-1. 헬싱키/스톡홀름 Day 탭 전환 (render.js의 renderDayTabs)
+function selectDayTab(tab) {
+    const box = tab.closest('[data-day-tabs]');
+    box.querySelectorAll('[data-day-tab]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+    box.querySelectorAll('[data-day-panel]').forEach(panel => { panel.hidden = panel.dataset.dayPanel !== tab.dataset.dayTab; });
+    return box;
+}
 document.addEventListener('click', (e) => {
     const tab = e.target.closest('[data-day-tab]');
     if (!tab) return;
-    const box = tab.closest('[data-day-tabs]');
-    const index = tab.dataset.dayTab;
-    box.querySelectorAll('[data-day-tab]').forEach(t => t.setAttribute('aria-selected', String(t === tab)));
-    box.querySelectorAll('[data-day-panel]').forEach(panel => { panel.hidden = panel.dataset.dayPanel !== index; });
+    const box = selectDayTab(tab);
     // 아래로 내려가 있었으면 탭 줄이 보이게 올려 줌 (헤더 높이만큼 여유)
     if (box.getBoundingClientRect().top < 80) window.scrollTo({ top: window.scrollY + box.getBoundingClientRect().top - 90, behavior: 'smooth' });
     // 숨어 있던 지도는 크기가 0이라 보일 때 다시 맞춤 (장소 지도는 처음 보일 때 만듦)
@@ -1666,6 +1939,7 @@ function refreshFinlandDays(keys, flash = []) {
             setTimeout(() => fresh.classList.remove('bg-violet-50', 'dark:bg-violet-900/20'), 1500);
         }
     });
+    highlightNow();
 }
 
 function swapFinlandDays(a, b) {
@@ -2242,6 +2516,60 @@ document.addEventListener('DOMContentLoaded', () => {
     render();
 });
 
+// 12-4. 지금 할 일정 표시: 오늘 일정(여행·일상·코펜하겐)에서 지금 시각에 해당하는 줄을 강조
+// 시각은 휴대폰 시계 기준 (현지 시각으로 자동으로 바뀜) / 주소 끝에 ?today=2027-01-16&time=14:30 을 붙이면 그때 모습을 미리 볼 수 있음
+const LAST_ITEM_MINUTES = 180; // 그날 마지막 일정은 시작하고 3시간까지만 '지금'
+const previewTime = todayPreview && /^\d{2}:\d{2}$/.test(new URLSearchParams(location.search).get('time') || '') ? new URLSearchParams(location.search).get('time') : null;
+const toMinutes = (time) => { const [h, m] = time.split(':').map(Number); return h * 60 + m; };
+
+// 일정 시각 목록 → { index, label } (표시할 게 없으면 null)
+function findNowItem(times, now) {
+    let previous = 0;
+    const starts = times.map(time => {
+        if (/^\d{1,2}:\d{2}$/.test(time)) return previous = toMinutes(time);
+        if (time === '종일') return 0;
+        return time === '이후' ? previous + 120 : null; // '이후'는 앞 일정 2시간 뒤로 침, '미정'은 건너뜀
+    });
+    const index = starts.findLastIndex(start => start !== null && start <= now);
+    if (index === -1) {
+        const next = starts.findIndex(start => start !== null);
+        return next === -1 ? null : { index: next, label: '다음' };
+    }
+    const isLast = !starts.slice(index + 1).some(start => start !== null);
+    if (isLast && times[index] !== '종일' && now - starts[index] >= LAST_ITEM_MINUTES) return null;
+    return { index, label: '지금' };
+}
+
+function highlightNow() {
+    document.querySelectorAll('.now-item').forEach(el => el.classList.remove('now-item'));
+    document.querySelectorAll('[data-now-badge]').forEach(el => el.remove());
+    const date = new Date();
+    const now = previewTime ? toMinutes(previewTime) : date.getHours() * 60 + date.getMinutes();
+    document.querySelectorAll(`[data-timeline-date="${todayPreview || toDateKey(date)}"]`).forEach(box => {
+        const items = [...box.querySelectorAll(':scope > [data-timeline-time]')];
+        const found = findNowItem(items.map(el => el.dataset.timelineTime), now);
+        if (!found) return;
+        const item = items[found.index];
+        const isNow = found.label === '지금';
+        if (isNow) item.classList.add('now-item');
+        item.querySelector('h5').insertAdjacentHTML('beforebegin',
+            `<span data-now-badge class="flex-shrink-0 text-[10px] font-bold ${isNow ? 'bg-yellow-400 text-yellow-950' : 'bg-gray-400 dark:bg-gray-600 text-white'} px-1.5 py-0.5 rounded">${found.label}</span>`);
+    });
+}
+
+// 여행 탭은 오늘 Day가 먼저 열려 있게
+function openTodayDayTab() {
+    const box = document.querySelector(`[data-day-panel] > [data-timeline-date="${todayPreview || toDateKey(new Date())}"]`);
+    if (!box) return;
+    const panel = box.closest('[data-day-panel]');
+    selectDayTab(panel.closest('[data-day-tabs]').querySelector(`[data-day-tab="${panel.dataset.dayPanel}"]`));
+}
+openTodayDayTab();
+highlightNow();
+setInterval(highlightNow, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') highlightNow(); });
+document.addEventListener('daychanged', () => { openTodayDayTab(); highlightNow(); });
+
 // 14. 온라인/오프라인 상태 표시 (연결이 돌아오면 실시간 정보를 다시 불러옴)
 function updateOnlineStatus() {
     const badge = document.getElementById('offline-badge');
@@ -2250,7 +2578,8 @@ function updateOnlineStatus() {
 window.addEventListener('offline', updateOnlineStatus);
 window.addEventListener('online', () => {
     updateOnlineStatus();
-    fetchTampereWeather();
+    fetchWeather();
+    fetchKp();
     fetchExchangeRateAndCalculate();
     if (window.refreshExpenses) window.refreshExpenses();
 });
@@ -2260,7 +2589,8 @@ updateOnlineStatus();
 // 앱으로 돌아왔을 때 + 켜 둔 동안 1분마다 확인 (화면이 꺼져 있거나 오프라인이면 쉬고, 실패하면 다음 확인 때 다시 시도)
 // onlyOnReturn: 켜 둔 동안에는 건너뛰고 앱으로 돌아왔을 때만 (가계부는 보는 중에 목록이 바뀌지 않게)
 const LIVE_DATA = [
-    { key: 'weather', minutes: 15, load: fetchTampereWeather }, // Open-Meteo가 15분마다 갱신
+    { key: 'weather', minutes: 15, load: fetchWeather }, // Open-Meteo가 15분마다 갱신
+    { key: 'kp', minutes: 60, load: fetchKp },
     { key: 'exchange', minutes: 60, load: fetchExchangeRateAndCalculate }, // 하루 한 번 갱신
     { key: 'expenses', minutes: 5, load: () => window.refreshExpenses && window.refreshExpenses(), onlyOnReturn: true }
 ];
@@ -2273,7 +2603,7 @@ function refreshStaleData(returned) {
     });
 }
 document.addEventListener('visibilitychange', () => {
-    updateTampereTime(); // 화면이 꺼진 동안 멈춰 있던 시계도 바로 맞춤
+    updateLocalTime(); // 화면이 꺼진 동안 멈춰 있던 시계도 바로 맞춤
     refreshStaleData(true);
 });
 setInterval(() => refreshStaleData(false), 60000);

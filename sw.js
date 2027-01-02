@@ -2,11 +2,11 @@
 // - 사이트 파일(HTML/JS/데이터/이미지): 인터넷 우선 → 3초 안에 응답이 없거나 실패하면 저장본
 // - 외부 라이브러리(Tailwind/Leaflet): 저장본 우선 (버전 고정 파일이라 바뀌지 않음)
 // - 지도 타일: 한 번 본 타일만 저장 (최대 MAX_TILES장)
-// - 날씨/환율/가계부 API는 건드리지 않음 (마지막 값 표시는 app.js가 담당)
+// - 날씨/KP/환율/가계부 API는 건드리지 않음 (마지막 값 표시는 app.js가 담당)
 //
 // ⚠️ 파일을 새로 추가하거나 라이브러리 주소를 바꾸면 아래 목록에 반영하고 CACHE_VERSION을 올려 주세요.
 
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v13';
 const APP_CACHE = `app-${CACHE_VERSION}`;
 const LIB_CACHE = `lib-${CACHE_VERSION}`;
 const TILE_CACHE = 'tiles-v1';
@@ -31,6 +31,7 @@ const APP_FILES = [
     './data/finland.js',
     './data/tampere_places.js',
     './data/meals.js',
+    './data/weather.js',
     './images/backgrounds/Tampere.jpg',
     './images/backgrounds/TampereHome.jpg',
     './images/backgrounds/Helsinki.jpg',
